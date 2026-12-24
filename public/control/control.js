@@ -1,5 +1,5 @@
 import { searchDex } from '/shared/search.js';
-import { makePicker, el } from '/control/picker.js';
+import { makePicker, makeSearch, el } from '/control/picker.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -125,6 +125,51 @@ $('editRemove').onclick = () => op({ op: 'battle.remove', id: editing });
 $('logMore').onclick = () => { logLimit += 100; renderLog(); };
 $('logClear').onclick = () => { if (confirm(`Clear all ${battles.length} logged battles?`)) op({ op: 'battles.clear' }); };
 
+// ---- Boards ----
+let boards = null, boardId = null;
+const board = () => boards?.find((b) => b.id === boardId);
+function renderBoards() {
+  if (!board()) boardId = boards.at(-1)?.id ?? null;
+  const b = board();
+  $('boardTabs').replaceChildren(...boards.map((x) => {
+    const tab = el('button', { className: `mini${x === b ? ' on' : ''}`, textContent: x.on ? x.name : `${x.name} (off)` });
+    tab.setAttribute('aria-pressed', x === b);
+    tab.onclick = () => { boardId = x.id; renderBoards(); };
+    return tab;
+  }));
+  $('boardEdit').hidden = !b;
+  if (!b) return;
+  $('boardOn').textContent = b.on ? 'Showing: turn off' : 'Hidden: turn on';
+  $('boardOn').classList.toggle('primary', b.on);
+  $('boardClear').hidden = !b.entries.length;
+  $('boardEntries').replaceChildren(...(b.entries.length ? b.entries.map((e) => {
+    const ref = { id: b.id, mon: e.id, shadow: e.shadow };
+    const shadow = el('button', { className: `mini${e.shadow ? ' on' : ''}`, textContent: 'Shadow', title: 'Toggle shadow' });
+    shadow.onclick = () => op({ op: 'board.shadow', ...ref });
+    const rm = el('button', { className: 'mini ghost', textContent: '✕', title: 'Remove', ariaLabel: `Remove ${e.name}` });
+    rm.onclick = () => op({ op: 'board.drop', ...ref });
+    return el('li', {}, el('img', { src: `/sprite/${e.id}`, alt: '', width: 36, height: 36 }),
+      el('span', { className: 'who' }, el('b', { textContent: e.name }), el('small', { className: 'muted', textContent: e.by ? `by ${e.by}` : '' })), shadow, rm);
+  }) : [el('li', { className: 'muted', textContent: 'Empty, so nothing shows in OBS yet.' })]));
+}
+makeSearch({
+  search: $('boardSearch'), results: $('boardResults'), find: (q) => searchDex(dex, q),
+  pick(p) { op({ op: 'board.put', id: boardId, mon: p.i, by: $('boardBy').value }); $('boardBy').value = ''; },
+});
+$('boardForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('boardName').value.trim();
+  if (!name) return toast('Give the board a name');
+  $('boardName').value = '';
+  boardId = null; // select the new board when it arrives
+  await op({ op: 'board.add', name });
+};
+$('boardOn').onclick = () => op({ op: 'board.update', id: boardId, on: !board().on });
+$('boardRename').onclick = () => { const name = prompt('Board header:', board().name)?.trim(); if (name) op({ op: 'board.update', id: boardId, name }); };
+$('boardCopy').onclick = () => copyUrl(`${overlayUrl('boards')}?id=${boardId}`);
+$('boardClear').onclick = () => { if (confirm(`Remove every Pokémon from "${board().name}"?`)) op({ op: 'board.clear', id: boardId }); };
+$('boardDelete').onclick = () => { if (confirm(`Delete the board "${board().name}"?`)) op({ op: 'board.remove', id: boardId }); };
+
 // ---- Presets ----
 let presets = [], allPresets = [], presetMode = null;
 async function loadPresets(data) {
@@ -193,11 +238,12 @@ function renderSpotify(sp) {
 $('spotifyLogout').onclick = () => api('/api/spotify/logout');
 
 // ---- OBS sources ----
-const SOURCES = [['scene', 1920, 1080, 'All widgets, top-right'], ['background', 1920, 1080, 'Type-themed backdrop'], ['elo', 360, 140], ['record', 300, 160], ['team', 440, 200, 'Your 3 or 6; use 440×340 for Show 6'], ['battles', 640, 1080, 'Opponents, or both teams in Show 6'], ['analysis', 440, 420], ['spotify', 480, 110]];
+const overlayUrl = (name) => `${location.origin.replace('localhost', '127.0.0.1')}/overlay/${name}`;
+const copyUrl = (url) => (navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('Copied'), () => toast(url)) : toast(url));
+const SOURCES = [['scene', 1920, 1080, 'All widgets, top-right'], ['background', 1920, 1080, 'Type-themed backdrop'], ['elo', 360, 140], ['record', 300, 160], ['team', 440, 200, 'Your 3 or 6; use 440×340 for Show 6'], ['battles', 640, 1080, 'Opponents, or both teams in Show 6'], ['boards', 640, 480, 'Bans, picks or any board you make'], ['analysis', 440, 420], ['spotify', 480, 110]];
 $('sources').replaceChildren(...SOURCES.map(([n, w, h, note]) => {
-  const url = `${location.origin.replace('localhost', '127.0.0.1')}/overlay/${n}`;
   const copy = el('button', { className: 'mini', textContent: 'Copy' });
-  copy.onclick = () => navigator.clipboard?.writeText(url).then(() => toast('Copied'), () => toast(url));
+  copy.onclick = () => copyUrl(overlayUrl(n));
   return el('tr', {}, el('td', {}, el('a', { href: `/overlay/${n}?demo=${n === 'battles' ? 100 : 1}`, target: '_blank', textContent: n })), el('td', { textContent: `${w}×${h}` }), el('td', { className: 'muted', textContent: note ?? '' }), el('td', {}, copy));
 }));
 
@@ -210,4 +256,5 @@ es.onopen = () => $('conn').classList.add('on');
 es.onerror = () => $('conn').classList.remove('on');
 es.addEventListener('state', (e) => { state = JSON.parse(e.data); render(); });
 es.addEventListener('battles', (e) => { battles = JSON.parse(e.data).battles; renderTeams(); renderLog(); });
+es.addEventListener('boards', (e) => { const first = !boards; boards = JSON.parse(e.data).boards; if (first && boards.length) $('boardName').value = ''; renderBoards(); });
 es.addEventListener('spotify', (e) => renderSpotify(JSON.parse(e.data)));

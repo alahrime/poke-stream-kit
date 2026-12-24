@@ -3,6 +3,7 @@
 import { TYPE_COLORS } from './theme.js';
 import { $, typeChip, monTile, layoutMons, restart } from './mons.js';
 import { battlesWidget } from './battles.js';
+import { boardsWidget } from './boards.js';
 
 const bump = (el) => restart(el, 'bump');
 
@@ -83,6 +84,8 @@ const widgets = {
   },
 
   battles: battlesWidget,
+
+  boards: boardsWidget,
 
   analysis: {
     mount(root) {
@@ -214,6 +217,9 @@ function demoData(count, format) {
   const mon = (i) => { const [id, name, types] = DEMO_POOL[i % DEMO_POOL.length]; return { id, name, types: types.split(' '), shadow: i % 5 === 4 }; };
   const three = (i) => [mon(i), mon(i * 5 + 1), mon(i * 7 + 2)];
   const d = { ...DEMO, state: { ...DEMO.state }, battles: { battles: Array.from({ length: Math.min(count, 1000) }, (_, i) => ({ id: i + 1, result: i % 3 ? 'W' : 'L', foes: three(i) })) } };
+  const entry = (i) => ({ ...(count > 6 ? { id: i + 1, name: `Pokémon ${i + 1}`, shadow: false } : mon(i)), by: ['mika', '', 'jo'][i % 3] });
+  const fill = (from) => Array.from({ length: count > 1 ? Math.min(count, 100) : 3 }, (_, i) => entry(from + i));
+  d.boards = { boards: [{ id: 1, name: 'BANS', on: true, entries: fill(0) }, { id: 2, name: 'Viewer picks', on: true, entries: fill(5) }] };
   if (format === 'show6') {
     const six = (from) => Array.from({ length: 6 }, (_, i) => mon(from + i));
     d.analysis = null; // paragon2 covers teams of 3 only
@@ -242,7 +248,7 @@ export function boot(names) {
   const params = new URLSearchParams(location.search);
   const root = document.getElementById('root');
   const mounted = names.map((n) => [widgets[n], widgets[n].mount(root)]);
-  const data = { state: null, battles: null, spotify: null, analysis: null };
+  const data = { state: null, battles: null, boards: null, spotify: null, analysis: null };
   const render = () => {
     if (data.state?.theme && params.get('theme') !== '0') {
       for (const [k, v] of Object.entries(data.state.theme.vars)) document.documentElement.style.setProperty(k, v);

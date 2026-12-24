@@ -81,6 +81,32 @@
     </div>
   </section>
 
+  <section class="panel" id="p-boards">
+    <h2>Boards</h2>
+    <div class="chips" id="boardTabs"></div>
+    <div id="boardEdit" hidden>
+      <div class="row">
+        <button id="boardOn"></button>
+        <button id="boardRename" class="ghost">Rename</button>
+        <button id="boardCopy" class="ghost" title="Copy an OBS link for only this board">Copy link</button>
+      </div>
+      <div class="row"><input id="boardBy" placeholder="Requested by (optional)" maxlength="30" autocomplete="off" aria-label="Requested by"></div>
+      <div class="search">
+        <input id="boardSearch" type="search" placeholder="Add Pokémon to this board…" autocomplete="off" aria-label="Add Pokémon to this board">
+        <ul id="boardResults" class="results" role="listbox"></ul>
+      </div>
+      <ul id="boardEntries" class="entries"></ul>
+      <div class="row">
+        <button id="boardClear" class="ghost">Clear board</button>
+        <button id="boardDelete" class="ghost">Delete board</button>
+      </div>
+    </div>
+    <form class="row" id="boardForm">
+      <input id="boardName" value="BANS" placeholder="New board, e.g. Viewer picks" maxlength="30" autocomplete="off" aria-label="New board name">
+      <button>Create board</button>
+    </form>
+  </section>
+
   <section class="panel" id="p-elo">
     <h2>ELO</h2>
     <div class="elo-now"><span id="eloNow">—</span> <span id="eloDelta" class="delta"></span></div>

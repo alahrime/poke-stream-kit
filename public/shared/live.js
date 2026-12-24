@@ -1,6 +1,6 @@
 // SharedWorker: one live connection shared by every open overlay. Browsers allow only 6 connections
 // per host, so one connection per OBS source would leave the later sources unable to load.
-const TOPICS = ['state', 'battles', 'spotify', 'analysis'];
+const TOPICS = ['state', 'battles', 'boards', 'spotify', 'analysis'];
 const ports = new Set();
 const last = new Map();
 const es = new EventSource('/events'); // auto-reconnects

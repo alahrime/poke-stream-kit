@@ -1,6 +1,6 @@
 # Boards: design
 
-Status: draft, waiting for the streamer's approval.
+Status: reviewed by the streamer 2026-12-24; their one change (no greyed-out bans, only a header) is included.
 
 ## Why
 Viewers get a visible say in the stream: a Pokémon they ban or pick appears on screen and stays there until the streamer removes it.
@@ -12,9 +12,9 @@ Viewers get a visible say in the stream: a Pokémon they ban or pick appears on 
 
 ## What it does
 **Control panel, "Boards" section**
-- New board: a name (e.g. "Banned") and a style. Starts switched on and empty. Up to 12 boards.
-- Styles: **Ban** (greyed sprite with a red slash) or **Plain** (normal colours).
-- Each board: on/off switch, rename, change style, clear, delete. Clear and delete ask first.
+- New board: a header, with "BANS" suggested. Starts switched on and empty. Up to 12 boards.
+- Sprites always show in normal colours; the header says what the board means.
+- Each board: on/off switch, rename, clear, delete. Clear and delete ask first.
 - Add a Pokémon with the same search used for teams, with an optional "requested by" name. Shadow toggle and remove on each entry.
 - The same Pokémon can't be added to one board twice (the Shadow version counts as different). Up to 100 entries per board.
 - The existing Undo covers every board change.
@@ -23,7 +23,7 @@ Viewers get a visible say in the stream: a Pokémon they ban or pick appears on 
 - `/overlay/boards` shows every board that is switched on, so a board made mid-stream appears without touching OBS.
 - `/overlay/boards?id=2` shows only that board, for placing boards separately. The id survives renaming. The panel has a Copy button for each.
 - Each board is a titled card: sprite, Pokémon name, and "by <name>" if given. Animated up to 30 sprites, still images beyond that.
-- Fits any source size: sprites shrink, then the list scrolls. No overlap or cut-off sprites. Labels drop out when space is tight.
+- Fits any source size: sprites shrink, then the board slides through pages of whole rows. No overlap or cut-off sprites. Labels drop out when space is tight.
 - A board that is off or empty shows nothing.
 - `?demo=1` shows sample boards for positioning.
 

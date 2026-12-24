@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { loadJson, saveJsonAtomic, debouncedSaver } from './persist.js';
 import { Store, migrate, parseMembers, OpError, teamHash, FORMATS } from './store.js';
-import { buildView, buildBattles } from './view.js';
+import { buildView, buildBattles, buildBoards } from './view.js';
 import { Bus } from './bus.js';
 import { Sprites } from './sprites.js';
 import { checkRequest, checkHotkey, validateConfig } from './security.js';
@@ -46,12 +46,14 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
     onChange: (next, prev) => {
       const view = buildView(next, dex);
       if (next.battles !== prev.battles) bus.publish('battles', buildBattles(next, dex));
+      if (next.boards !== prev.boards) bus.publish('boards', buildBoards(next, dex));
       bus.publish('state', view);
       if (view.teamHash !== teamHash(prev.team.members) || next.league !== prev.league || next.mode !== prev.mode) askParagon2(view);
     },
   });
   const initial = buildView(store.state, dex);
   bus.publish('battles', buildBattles(store.state, dex));
+  bus.publish('boards', buildBoards(store.state, dex));
   bus.publish('state', initial);
   askParagon2(initial);
 

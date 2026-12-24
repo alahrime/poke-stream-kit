@@ -24,7 +24,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
 - Next: see Next work.
 
-## paragon2 analysis — branch `feat/paragon2-builtin`
+## paragon2 analysis (merged from `feat/paragon2-builtin`)
 - Design: `docs/superpowers/specs/2026-12-24-paragon2-analysis-design.md`. The engine is bundled (`src/integrations/paragon2-engine.mjs`, generated) and runs in a worker thread.
 - When paragon2's data changes: `npm run build:paragon2 -- <paragon2>/app`, `npm test`, commit. New forms may need a line in `paragon2-map.js`.
 

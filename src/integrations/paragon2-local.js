@@ -46,6 +46,8 @@ export class LocalEngine {
     console.warn(`[paragon2] analysis stopped: ${e.message}${this.crashes >= MAX_CRASHES ? ' (off until restart; type weaknesses still show)' : ''}`);
     this.worker = null;
     w.terminate();
+    if (this.busy && !this.busy.retried && !this.waiting && this.crashes < MAX_CRASHES) this.waiting = { ...this.busy, retried: true, done: this.busy.done };
+    if (this.waiting?.retried) this.busy = null;
     this.settle(null);
   }
 

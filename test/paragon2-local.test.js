@@ -20,7 +20,7 @@ test('names match: same species both ways, and every alias exists', () => {
   const dexNo = new Map(species.map((s) => [s.id, s.dex]));
   for (const p of dex) { const id = map.toId(p.n); if (id) assert.equal(dexNo.get(id), p.s, `${p.n} -> ${id}`); }
   for (const s of species) assert.ok(bySlug.has(map.toMon(s.id).slug), s.id);
-  for (const [slug, id] of [['mimikyu-disguised', 'mimikyu'], ['jellicent-male', 'jellicent'], ['zacian-crowned', 'zacian_crowned_sword'], ['stunfisk-galar', 'stunfisk_galarian'], ['ho-oh', 'ho_oh']]) assert.equal(map.toId(slug), id);
+  for (const [slug, id] of [['mimikyu-disguised', 'mimikyu'], ['jellicent-male', 'jellicent'], ['zacian-crowned', 'zacian_crowned_sword'], ['stunfisk-galar', 'stunfisk_galarian'], ['ho-oh', 'ho_oh'], ['minior-red-meteor', 'minior_core'], ['minior-blue', 'minior_core'], ['aegislash-blade', 'aegislash_shield'], ['morpeko-hangry', 'morpeko_full_belly']]) assert.equal(map.toId(slug), id);
   assert.equal(map.toId('koraidon'), null);
   assert.deepEqual([map.toMon('corsola_galarian').name, map.toMon('mimikyu').name], ['Galarian Corsola', 'Mimikyu']);
   assert.ok(isKnown('swampert_shadow') && !isKnown('medicham_nope'));
@@ -68,4 +68,19 @@ test('a crashing or hanging engine gives up quietly', async () => {
   assert.equal(await hang.ask({}), null);
   clearTimeout(keep);
   await hang.close();
+});
+
+test('one crash is retried, so the team still gets its analysis', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'psk-eng-')), flag = join(dir, 'crashed');
+  writeFileSync(join(dir, 'once.mjs'), `import { parentPort } from 'node:worker_threads'; import { existsSync, writeFileSync } from 'node:fs';
+    parentPort.on('message', () => { if (!existsSync(${JSON.stringify(flag)})) { writeFileSync(${JSON.stringify(flag)}, ''); throw new Error('boom'); } parentPort.postMessage({ result: 'ok' }); });`);
+  const e = new LocalEngine({ file: pathToFileURL(join(dir, 'once.mjs')) });
+  try { assert.equal(await e.ask({}), 'ok'); } finally { await e.close(); }
+});
+
+test('results pushed by the streamer\'s own tool win over the built-in ones', async () => {
+  const sent = [], engine = { ask: async () => { p.accept({ teamHash: 't', winRate: 0.9 }); return { teamHash: 't', winRate: 0.5, notes: 'built in' }; } };
+  const p = new Paragon2({ cfg: {}, engine, publish: (a) => sent.push(a) });
+  await p.onTeamChange('t', TEAM, 'great');
+  assert.deepEqual([sent.at(-1).winRate, sent.at(-1).notes], [0.9, 'built in']);
 });

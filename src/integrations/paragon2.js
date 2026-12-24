@@ -80,7 +80,9 @@ export class Paragon2 {
     if (!url) {
       if (members.length !== 3) return;
       const a = await this.engine?.ask({ teamHash, league, members: members.map(({ slug, shadow }) => ({ slug, shadow })) });
-      if (a) this.accept(a); // dropped if the team or league moved on
+      if (!a || this.teamHash !== teamHash || this.league !== league) return; // the team or league moved on
+      const { teamHash: _, league: __, ...fields } = a; // results already pushed to /api/analysis win
+      this.accept({ teamHash, league, ...Object.fromEntries(Object.entries(fields).filter(([k]) => !this.current?.[k])) });
       return;
     }
     try {

@@ -66,4 +66,4 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 3. Pick off the deferred minors above.
 
 ## Resume checklist
-`git clone`, then `npm test` (expect 109 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.
+`git clone`, then `npm test` (expect 111 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.

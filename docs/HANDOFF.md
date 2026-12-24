@@ -24,7 +24,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
 - Next: spreadsheet export.
 
-## ELO rank title — branch `feat/elo-rank`
+## ELO rank title (merged into `main`)
 - Design: `docs/superpowers/specs/2026-12-24-elo-rank-design.md`. Follows `elo.best` (season best), so it never drops in a season. Ranks are in `config/config.json`.
 
 ## Boards (merged into `main`)

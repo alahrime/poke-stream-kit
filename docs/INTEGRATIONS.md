@@ -16,7 +16,7 @@ All mutating calls are `POST` with `Content-Type: application/json`. If `control
 | `mode.set` | `{ "mode": "gbl" }` (3 Pokémon) or `"show6"` (6). Each format keeps its own team and opponent. |
 | `foes.set` | `{ "members": [{ "id": 260, "shadow": true }] }` the opponent being faced now. In `gbl`, `record.win`/`record.loss` moves it into the battle log. |
 | `battle.update` | `{ "id": 12, "foes": [...], "result": "L" }` (`foes` and `result` are each optional; never changes the score) |
-| `battle.remove` / `battles.clear` | `{ "id": 12 }` / — |
+| `battle.remove` / `battles.clear` / `history.clear` | `{ "id": 12 }` / — empties the tracker, keeps the spreadsheet / — deletes every battle |
 | `board.add` | `{ "name": "BANS" }` |
 | `board.update` | `{ "id": 1, "name": "Picks", "on": false }` (`name` and `on` are each optional) |
 | `board.put` | `{ "id": 1, "mon": 184, "shadow": false, "by": "mika" }` |
@@ -32,7 +32,7 @@ These need a `controlToken`. Allowed ops: `record.win`, `record.loss`, `record.e
 
 ## Live data — `GET /events` (SSE)
 
-Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash, mode, foesView), `battles` (the log, oldest first; sent only when it changes), `boards` (same), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
+Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash, mode, foesView), `battles` (the log, oldest first; sent only when it changes), `boards` (same), `history` (newest 40 battles), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
 
 ## paragon2
 
@@ -67,3 +67,6 @@ Set `"paragon2": { "url": "http://127.0.0.1:<port>/team" }` in `data/config.loca
    **Merging:** analyses for the same team and league merge field by field. So a fast reply (weaknesses + matrix) followed by a slow `POST /api/analysis` (winRate + threats) shows both. Any team or league change clears the analysis.
 
 The `analysis` overlay shows the league, type weaknesses (paragon2's when present, otherwise the built-in GO type chart), the sim win rate, the top threats and the matchup matrix. Preview it with `/overlay/analysis?demo=1`.
+
+## Battle history
+`GET /api/history?league=great&result=W&mon=184&limit=50` returns `{ total, wins, losses, rows }`, newest first; every filter is optional. `/api/history.csv` takes the same filters and returns all matching rows.

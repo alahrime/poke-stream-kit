@@ -3,7 +3,9 @@ import { themeFor } from '../../public/shared/theme.js';
 import { teamWeaknesses } from '../../public/shared/typechart.js';
 import { teamHash } from './store.js';
 
-const enrich = (members, dex) => members.map((m) => {
+const MAX_TRACKED = 1000;
+
+export const enrich = (members, dex) => members.map((m) => {
   const p = dex.get(m.id);
   return { id: m.id, name: p?.d ?? `#${m.id}`, slug: p?.n ?? null, types: p?.t ?? [], shadow: m.shadow, sprite: `/sprite/${m.id}` };
 });
@@ -15,7 +17,7 @@ export const rankList = (list) => (Array.isArray(list) ? list : RANKS)
   .map((r) => ({ name: r.name.trim().slice(0, 20), rating: r.rating })).sort((a, b) => a.rating - b.rating);
 
 // `battles` and `boards` travel on their own topics (they can be large); `bench` is internal.
-export function buildView({ battles, bench, boards, ...state }, dex, ranks = RANKS) {
+export function buildView({ battles, bench, boards, logStart, ...state }, dex, ranks = RANKS) {
   const view = enrich(state.team.members, dex);
   const { current, best } = state.elo;
   const { active, startElo } = state.session;
@@ -30,9 +32,12 @@ export function buildView({ battles, bench, boards, ...state }, dex, ranks = RAN
   };
 }
 
-export function buildBattles({ battles }, dex) {
-  return { battles: battles.map(({ id, result, foes }) => ({
-    id, result, foes: foes.map((m) => ({ id: m.id, name: dex.get(m.id)?.d ?? `#${m.id}`, shadow: m.shadow })),
+// What the tracker shows. n is the battle's number in the spreadsheet.
+export function buildBattles({ battles, logStart }, dex) {
+  const first = battles.findIndex((b) => b.id >= logStart);
+  const from = first < 0 ? battles.length : Math.max(first, battles.length - MAX_TRACKED);
+  return { battles: battles.slice(from).map(({ id, result, foes }, i) => ({
+    id, n: from + i + 1, result, foes: foes.map((m) => ({ id: m.id, name: dex.get(m.id)?.d ?? `#${m.id}`, shadow: m.shadow })),
   })) };
 }
 

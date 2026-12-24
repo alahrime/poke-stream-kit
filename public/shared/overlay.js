@@ -4,6 +4,7 @@ import { TYPE_COLORS } from './theme.js';
 import { $, typeChip, monTile, layoutMons, restart } from './mons.js';
 import { battlesWidget } from './battles.js';
 import { boardsWidget } from './boards.js';
+import { historyWidget } from './history.js';
 
 const bump = (el) => restart(el, 'bump');
 
@@ -93,6 +94,8 @@ const widgets = {
   battles: battlesWidget,
 
   boards: boardsWidget,
+
+  history: historyWidget,
 
   analysis: {
     mount(root) {
@@ -227,6 +230,8 @@ function demoData(count, format) {
   const entry = (i) => ({ ...(count > 6 ? { id: i + 1, name: `Pokémon ${i + 1}`, shadow: false } : mon(i)), by: ['mika', '', 'jo'][i % 3] });
   const fill = (from) => Array.from({ length: count > 1 ? Math.min(count, 100) : 3 }, (_, i) => entry(from + i));
   d.boards = { boards: [{ id: 1, name: 'BANS', on: true, entries: fill(0) }, { id: 2, name: 'Viewer picks', on: true, entries: fill(5) }] };
+  const now = Date.now();
+  d.history = { rows: Array.from({ length: count > 1 ? Math.min(count, 40) : 8 }, (_, i) => ({ id: i, at: now - i * 300000, league: 'great', result: i % 3 ? 'W' : 'L', elo: 2614, team: three(0), foes: three(i + 1) })) };
   if (format === 'show6') {
     const six = (from) => Array.from({ length: 6 }, (_, i) => mon(from + i));
     d.analysis = null; // paragon2 covers teams of 3 only
@@ -244,7 +249,7 @@ function subscribe(topics, onData) {
   };
   if (!globalThis.SharedWorker) return direct();
   try {
-    const worker = new SharedWorker('/shared/live.js?v=2');
+    const worker = new SharedWorker('/shared/live.js?v=3');
     worker.onerror = direct;
     worker.port.onmessage = (e) => onData(...e.data);
     addEventListener('pagehide', () => worker.port.postMessage('bye'));
@@ -255,7 +260,7 @@ export function boot(names) {
   const params = new URLSearchParams(location.search);
   const root = document.getElementById('root');
   const mounted = names.map((n) => [widgets[n], widgets[n].mount(root)]);
-  const data = { state: null, battles: null, boards: null, spotify: null, analysis: null };
+  const data = { state: null, battles: null, boards: null, history: null, spotify: null, analysis: null };
   const render = () => {
     if (data.state?.theme && params.get('theme') !== '0') {
       for (const [k, v] of Object.entries(data.state.theme.vars)) document.documentElement.style.setProperty(k, v);

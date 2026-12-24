@@ -95,3 +95,29 @@ button.loss { background: var(--loss); border-color: var(--loss); }
 .entries .who { flex: 1; min-width: 0; }
 .entries .who b, .entries .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row + .small { margin: 10px 0 0; }
+
+header .row { margin: 0; flex-wrap: nowrap; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; color: inherit; white-space: nowrap; }
+
+/* Spreadsheet page */
+.sheet { display: block; max-width: 1200px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.filters .search { margin: 0; flex: 1 1 220px; }
+.totals { margin: 14px 0; font-size: 18px; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+.sheet table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 8px; white-space: nowrap; }
+.sheet td { padding: 4px 8px; border-top: 1px solid var(--line); white-space: nowrap; }
+.sheet td img { width: 52px; height: 52px; object-fit: contain; vertical-align: middle; }
+.sheet td img.shadow { filter: drop-shadow(0 0 4px #a040ff); }
+.res { display: inline-block; min-width: 48px; padding: 2px 8px; border-radius: 6px; text-align: center; font-weight: 700; font-size: 13px; color: #10131c; background: var(--win); }
+.res.l { background: var(--loss); }
+/* On phones the league and rating move under the date, so both teams fit. */
+.sheet .meta { display: none; }
+@media (max-width: 600px) {
+  .sheet .meta { display: block; }
+  .sheet th:is(:nth-child(1), :nth-child(3), :nth-child(7)), .sheet td:is(:nth-child(1), :nth-child(3), :nth-child(7)) { display: none; }
+  .sheet th, .sheet td { padding: 4px 3px; }
+  .sheet td:nth-child(2) { white-space: normal; font-size: 13px; }
+  .sheet td img { width: 31px; height: 31px; }
+}

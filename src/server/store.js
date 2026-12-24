@@ -4,7 +4,7 @@ const SET_SIZE = 5;
 const UNDO_LIMIT = 30;
 export const LEAGUES = ['great', 'ultra', 'master'];
 export const FORMATS = { gbl: 3, show6: 6 }; // format -> team size
-const MAX_BATTLES = 1000;
+const MAX_BATTLES = 10000;
 const MAX_BOARDS = 12;
 const MAX_ENTRIES = 100;
 
@@ -25,7 +25,8 @@ export function initialState() {
     mode: 'gbl',
     foes: [], // opponent being entered now
     bench: { team: { name: '', members: [] }, foes: [] }, // the other format's team and opponent
-    battles: [], // GBL log, oldest first; never mutated in place so identity shows change
+    battles: [], // every GBL battle, oldest first; never mutated in place so identity shows change
+    logStart: 1, // the tracker shows battles from this id on; the spreadsheet shows them all
     nextBattleId: 1,
     boards: [], // [{ id, name, on, entries: [{ id, shadow, by }] }]; never mutated in place either
     nextBoardId: 1,
@@ -68,7 +69,7 @@ export function migrate(raw) {
   const battles = (Array.isArray(r.battles) ? r.battles : [])
     .filter((b) => isInt(b?.id, 1, Number.MAX_SAFE_INTEGER) && (b.result === 'W' || b.result === 'L') && !seen.has(b.id) && seen.add(b.id))
     .slice(-MAX_BATTLES)
-    .map((b) => ({ id: b.id, result: b.result, foes: cleanMembers(b.foes, FORMATS.gbl), at: Number.isFinite(b.at) ? b.at : null }));
+    .map((b) => ({ id: b.id, result: b.result, foes: cleanMembers(b.foes, FORMATS.gbl), at: Number.isFinite(b.at) ? b.at : null, team: cleanMembers(b.team, FORMATS.gbl), league: LEAGUES.includes(b.league) ? b.league : null, elo: rating(b.elo) }));
   const lastId = battles.reduce((m, b) => Math.max(m, b.id), 0);
   const boards = cleanBoards(r.boards);
   const lastBoard = boards.reduce((m, b) => Math.max(m, b.id), 0);
@@ -94,6 +95,7 @@ export function migrate(raw) {
     foes: cleanMembers(r.foes, FORMATS[mode]),
     bench: { team: cleanTeam(obj(bench.team), benchSize), foes: cleanMembers(bench.foes, benchSize) },
     battles,
+    logStart: isInt(r.logStart, 1, Number.MAX_SAFE_INTEGER) ? r.logStart : 1,
     nextBattleId: isInt(r.nextBattleId, lastId + 1, Number.MAX_SAFE_INTEGER) ? r.nextBattleId : lastId + 1,
     boards,
     nextBoardId: isInt(r.nextBoardId, lastBoard + 1, Number.MAX_SAFE_INTEGER) ? r.nextBoardId : lastBoard + 1,
@@ -184,7 +186,7 @@ export function applyOp(state, cmd, ctx) {
       if (rec.wins + rec.losses >= SET_SIZE) throw new OpError('SET_FULL', 'set is complete — end the set first');
       if (cmd.op === 'record.win') rec.wins++; else rec.losses++;
       if (s.mode === 'gbl') {
-        const battle = { id: s.nextBattleId++, result: cmd.op === 'record.win' ? 'W' : 'L', foes: s.foes, at: ctx.now() };
+        const battle = { id: s.nextBattleId++, result: cmd.op === 'record.win' ? 'W' : 'L', foes: s.foes, at: ctx.now(), team: s.team.members, league: s.league, elo: s.elo.current };
         s.battles = [...battles, battle].slice(-MAX_BATTLES);
         s.foes = [];
       }
@@ -228,7 +230,10 @@ export function applyOp(state, cmd, ctx) {
       if (!battles.some((b) => b.id === cmd.id)) throw invalid('that battle is no longer in the log');
       s.battles = battles.filter((b) => b.id !== cmd.id);
       break;
-    case 'battles.clear':
+    case 'battles.clear': // the tracker only; the spreadsheet keeps them
+      s.logStart = s.nextBattleId;
+      break;
+    case 'history.clear':
       s.battles = [];
       break;
     case 'team.set':

@@ -1,4 +1,5 @@
 import { searchDex } from '/shared/search.js';
+import { api, op, toast } from '/control/api.js';
 import { makePicker, makeSearch, el } from '/control/picker.js';
 
 const $ = (id) => document.getElementById(id);
@@ -6,34 +7,6 @@ const $ = (id) => document.getElementById(id);
 let state = null;
 let dex = [];
 let dexById = new Map();
-
-// ---- API ----
-const tokenKey = 'psk-token';
-const getToken = () => { try { return localStorage.getItem(tokenKey) ?? ''; } catch { return ''; } };
-async function api(path, body) {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-control-token': getToken() },
-    body: JSON.stringify(body ?? {}),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (res.status === 401) {
-    const t = prompt('Control token (from data/config.local.json):');
-    if (t) { try { localStorage.setItem(tokenKey, t); } catch {} return api(path, body); }
-  }
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) { toast(json.error ?? `Error ${res.status}`); throw new Error(json.error); }
-  return json;
-}
-// One at a time, in order: on a slow connection Win must not overtake the Pokémon picked just before it.
-let queue = Promise.resolve();
-const op = (o) => (queue = queue.then(() => api('/api/op', o)).catch(() => null)); // null = refused (already shown as a toast)
-
-let toastTimer;
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
-}
 
 // ---- Render ----
 function render() {
@@ -67,7 +40,7 @@ const setTeam = (members, name = '') => op({ op: 'team.set', members, name });
 
 let battles = [], editing = null, logLimit = 20; // editing: id of the battle open in the opponent panel
 const editedBattle = () => battles.find((b) => b.id === editing);
-const numberOf = (b) => battles.indexOf(b) + 1; // position in the log; ids skip after an undo
+const numberOf = (b) => b.n; // same number as in the spreadsheet
 
 const picker = (ids, get, set) => makePicker({
   slots: $(ids[0]), search: $(ids[1]), results: $(ids[2]), size: () => SIZE[state.mode], get, set,
@@ -125,7 +98,7 @@ $('editDone').onclick = () => edit(null);
 $('editResult').onclick = () => { const b = editedBattle(); if (b) op({ op: 'battle.update', id: b.id, result: b.result === 'W' ? 'L' : 'W' }); };
 $('editRemove').onclick = () => op({ op: 'battle.remove', id: editing });
 $('logMore').onclick = () => { logLimit += 100; renderLog(); };
-$('logClear').onclick = () => { if (confirm(`Clear all ${battles.length} logged battles?`)) op({ op: 'battles.clear' }); };
+$('logClear').onclick = () => { if (confirm(`Clear ${battles.length} battles from the tracker? The spreadsheet keeps them.`)) op({ op: 'battles.clear' }); };
 
 // ---- Boards ----
 let boards = null, boardId = null, newBoardId = null;
@@ -256,7 +229,7 @@ $('spotifyLogout').onclick = () => api('/api/spotify/logout');
 // ---- OBS sources ----
 const overlayUrl = (name) => `${location.origin.replace('localhost', '127.0.0.1')}/overlay/${name}`;
 const copyUrl = (url) => (navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('Copied'), () => toast(url)) : toast(url));
-const SOURCES = [['scene', 1920, 1080, 'All widgets, top-right'], ['background', 1920, 1080, 'Type-themed backdrop'], ['elo', 360, 140], ['record', 300, 160], ['team', 440, 200, 'Your 3 or 6; use 440×340 for Show 6'], ['battles', 640, 1080, 'Opponents, or both teams in Show 6'], ['boards', 640, 480, 'Bans, picks or any board you make'], ['analysis', 440, 420], ['spotify', 480, 110]];
+const SOURCES = [['scene', 1920, 1080, 'All widgets, top-right'], ['background', 1920, 1080, 'Type-themed backdrop'], ['elo', 360, 140], ['record', 300, 160], ['team', 440, 200, 'Your 3 or 6; use 440×340 for Show 6'], ['battles', 640, 1080, 'Opponents, or both teams in Show 6'], ['history', 960, 540, 'Spreadsheet of your latest battles'], ['boards', 640, 480, 'Bans, picks or any board you make'], ['analysis', 440, 420], ['spotify', 480, 110]];
 $('sources').replaceChildren(...SOURCES.map(([n, w, h, note]) => {
   const copy = el('button', { className: 'mini', textContent: 'Copy' });
   copy.onclick = () => copyUrl(overlayUrl(n));

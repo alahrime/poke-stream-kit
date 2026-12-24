@@ -33,3 +33,13 @@ export function layoutMons(grid, n, box) {
   grid.style.gap = px(GAP);
   return f;
 }
+
+// Keeps existing elements so their GIFs do not restart when something else changes.
+export function reconcile(parent, items, keyOf, make) {
+  const old = parent._kids ?? new Map();
+  parent._kids = new Map(items.map((it) => { const k = keyOf(it); return [k, old.get(k) ?? make(it)]; }));
+  const kids = [...parent._kids.values()], keep = new Set(kids);
+  for (const c of [...parent.children]) if (!keep.has(c)) c.remove();
+  kids.forEach((k, i) => { if (parent.children[i] !== k) parent.insertBefore(k, parent.children[i] ?? null); }); // others are not touched
+  return kids;
+}

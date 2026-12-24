@@ -88,3 +88,19 @@ export function fitBoards({ counts, w, h, by = false }) {
   for (let cols = 1; cols <= counts.length; cols++) { const f = plan(cols, MIN_SPRITE, false); if (f && f.height < (best?.height ?? Infinity)) best = f; }
   return done(best ?? plan(1, 1, false));
 }
+
+// Spreadsheet rows for OBS. The teams and result always show; ELO, league and date join when there is room.
+const TABLE = { pad: 24, head: 26, row: 8, gap: 14, min: 40, max: 72 };
+const COL = { result: 26, elo: 48, league: 62, date: 150 };
+export function fitTable({ n, w, h }) {
+  const room = h - TABLE.pad - TABLE.head;
+  const fit = (size) => Math.max(1, Math.min(n, Math.floor(room / (size + TABLE.row))));
+  const width = (size, cols) => TABLE.pad + 6 * size + COL.result + 2 * TABLE.gap + cols.reduce((sum, c) => sum + COL[c] + TABLE.gap, 0);
+  const cols = []; // chosen from the width alone, so they stay put as battles are added
+  for (const c of ['elo', 'league', 'date']) if (width(TABLE.min, [...cols, c]) <= w) cols.push(c); else break;
+  const wide = Math.floor((w - width(0, cols)) / 6);
+  let size = Math.min(TABLE.max, wide, Math.floor(room / fit(TABLE.min)) - TABLE.row);
+  size = Math.max(24, size);
+  const rows = fit(size);
+  return { size, rows, cols, widths: { ...COL, team: 3 * size, foes: 3 * size }, width: width(size, cols), height: TABLE.pad + TABLE.head + rows * (size + TABLE.row) };
+}

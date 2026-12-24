@@ -30,7 +30,7 @@ test('battles topic is published on connect and only when the log changes', () =
   assert.deepEqual(topics, ['state']);
   await post('/api/op', { op: 'foes.set', members: [{ id: 184 }] });
   await post('/api/op', { op: 'record.win' });
-  assert.deepEqual(topics, ['state', 'state', 'battles', 'state']);
+  assert.deepEqual(topics, ['state', 'state', 'battles', 'history', 'state']);
   assert.equal(app.bus.last.get('battles').battles[0].foes[0].name, 'Azumarill');
   await post('/api/op', { op: 'undo' });
   assert.deepEqual(app.bus.last.get('battles'), { battles: [] });

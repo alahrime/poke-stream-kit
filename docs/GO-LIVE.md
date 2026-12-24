@@ -33,6 +33,7 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
    | team | `http://127.0.0.1:7878/overlay/team` | 440 × 200 (440 × 340 for Show 6) |
    | battles (opponents; both teams in Show 6) | `http://127.0.0.1:7878/overlay/battles` | 640 × 1080, or any size you like |
    | boards (bans, picks, anything you name) | `http://127.0.0.1:7878/overlay/boards` | 640 × 480, or any size you like |
+   | history (spreadsheet of your latest battles) | `http://127.0.0.1:7878/overlay/history` | 960 × 540, or any size you like |
    | analysis | `http://127.0.0.1:7878/overlay/analysis` | 440 × 420 |
    | spotify | `http://127.0.0.1:7878/overlay/spotify` | 480 × 110 |
 
@@ -56,6 +57,7 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
 6. Press **End set**, then **Undo**. The set should come back.
    - **Battle tracker:** add Pokémon under **Opponent**, then press **Win** or **Loss**. The team moves into the `battles` overlay with a green or red edge. Only want the score? Skip the opponent and that battle isn't drawn.
    - Click a battle in **Battle log** to fix it. That changes the log, not the score.
+   - **Spreadsheet:** press **Spreadsheet** at the top of the control panel for every battle, with filters and a download. **Clear log** empties the tracker but keeps the spreadsheet.
    - Switch to **Show 6** and add 6 to each side. The `team` overlay shows yours and `battles` shows both.
    - **Boards:** under **Boards**, press **Create board** and add Pokémon viewers ask for. They stay in the `boards` overlay until you remove them. **Copy link** gives an OBS link for only that board.
    - To see a full tracker, open http://127.0.0.1:7878/overlay/battles?demo=100 (add `&format=show6` for the 6 + 6 view).

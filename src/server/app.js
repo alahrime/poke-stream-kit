@@ -6,8 +6,8 @@ import { join, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { loadJson, saveJsonAtomic, debouncedSaver } from './persist.js';
-import { Store, migrate, parseMembers, OpError, teamHash } from './store.js';
-import { buildView } from './view.js';
+import { Store, migrate, parseMembers, OpError, teamHash, FORMATS } from './store.js';
+import { buildView, buildBattles } from './view.js';
 import { Bus } from './bus.js';
 import { Sprites } from './sprites.js';
 import { checkRequest, checkHotkey, validateConfig } from './security.js';
@@ -37,19 +37,23 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
 
   const slugs = new Map(dexList.map((p) => [p.n, p.i]));
   const paragon2 = new Paragon2({ cfg, publish: (a) => bus.publish('analysis', a), fetchImpl, resolveSlug: (s) => slugs.get(s) ?? null });
+  // paragon2 analyses teams of 3, so Show 6 only clears its last answer.
+  const askParagon2 = (v) => (v.mode === 'gbl' ? paragon2.onTeamChange(v.teamHash, v.team.view, v.league) : paragon2.onTeamChange(null, [], v.league));
   const store = new Store({
     state: migrate(loadJson(statePath, null)),
     ctx,
     save: saveState,
     onChange: (next, prev) => {
       const view = buildView(next, dex);
+      if (next.battles !== prev.battles) bus.publish('battles', buildBattles(next, dex));
       bus.publish('state', view);
-      if (view.teamHash !== teamHash(prev.team.members) || next.league !== prev.league) paragon2.onTeamChange(view.teamHash, view.team.view, next.league);
+      if (view.teamHash !== teamHash(prev.team.members) || next.league !== prev.league || next.mode !== prev.mode) askParagon2(view);
     },
   });
   const initial = buildView(store.state, dex);
+  bus.publish('battles', buildBattles(store.state, dex));
   bus.publish('state', initial);
-  paragon2.onTeamChange(initial.teamHash, initial.team.view, initial.league);
+  askParagon2(initial);
 
   const spotify = new Spotify({
     cfg, secrets, fetchImpl,
@@ -86,6 +90,12 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
   }
 
   const teams = () => loadJson(teamsPath, { teams: [] });
+  const teamMode = (body) => {
+    const mode = body.mode ?? 'gbl';
+    if (!Object.hasOwn(FORMATS, mode)) throw new OpError('INVALID', 'unknown format');
+    return mode;
+  };
+  const isTeam = (t, name, mode) => t.name === name && (t.mode ?? 'gbl') === mode; // teams saved before formats are GBL
 
   async function route(req, res) {
     const url = new URL(req.url, 'http://x');
@@ -108,7 +118,7 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
       }
       let m;
       if ((m = p.match(/^\/sprite\/(\d{1,5})$/))) {
-        const s = await sprites.get(Number(m[1]));
+        const s = await (url.searchParams.get('anim') === '1' ? sprites.getAnimated(Number(m[1])) : sprites.get(Number(m[1])));
         return send(res, 200, s.body, { 'content-type': s.type, 'cache-control': s.temp ? 'no-store' : 'max-age=86400' });
       }
       if (p.startsWith('/sprite/')) return send(res, 404, 'not found');
@@ -137,15 +147,16 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
         if (p === '/api/teams/save') {
           const name = typeof body.name === 'string' ? body.name.trim().slice(0, 40) : '';
           if (!name) throw new OpError('INVALID', 'preset needs a name');
-          const members = parseMembers(body.members, ctx);
+          const mode = teamMode(body);
+          const members = parseMembers(body.members, ctx, FORMATS[mode]);
           const t = teams();
-          t.teams = [...t.teams.filter((x) => x.name !== name), { name, members }].sort((a, b) => a.name.localeCompare(b.name));
+          t.teams = [...t.teams.filter((x) => !isTeam(x, name, mode)), { name, mode, members }].sort((a, b) => a.name.localeCompare(b.name));
           saveJsonAtomic(teamsPath, t);
           return send(res, 200, t);
         }
         if (p === '/api/teams/delete') {
-          const t = teams();
-          t.teams = t.teams.filter((x) => x.name !== body.name);
+          const t = teams(), mode = teamMode(body);
+          t.teams = t.teams.filter((x) => !isTeam(x, body.name, mode));
           saveJsonAtomic(teamsPath, t);
           return send(res, 200, t);
         }

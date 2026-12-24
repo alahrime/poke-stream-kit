@@ -135,10 +135,13 @@ $('presetForm').onsubmit = async (e) => {
 };
 
 // ---- Buttons & keys ----
-$('win').onclick = () => op({ op: 'record.win' });
-$('loss').onclick = () => op({ op: 'record.loss' });
-$('endSet').onclick = () => op({ op: 'record.endSet' });
-$('undo').onclick = () => op({ op: 'undo' });
+// Pointer clicks (detail > 0) drop focus so a stray Space/Enter can't record a second result;
+// keyboard activation (Tab + Enter, detail 0) keeps focus for accessibility.
+const tap = (id, body) => { $(id).onclick = (e) => { if (e.detail > 0) e.currentTarget.blur(); op(body); }; };
+tap('win', { op: 'record.win' });
+tap('loss', { op: 'record.loss' });
+tap('endSet', { op: 'record.endSet' });
+tap('undo', { op: 'undo' });
 $('session').onclick = () => {
   if (state.session.active) { if (confirm('End stream session? (resets "today" ELO delta)')) op({ op: 'session.end' }); }
   else op({ op: 'session.start' });

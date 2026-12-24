@@ -7,7 +7,7 @@ export const el = (tag, props = {}, ...kids) => { const e = Object.assign(docume
 export function makePicker({ slots, search, results, size, get, set, find }) {
   let selected = null; // a slot the user clicked; otherwise the next pick goes in the first empty slot
   let pending = null; // our last change until the server has it, so quick picks build on each other
-  let active = 0, hits = [], drawn = null;
+  let drawn = null;
   const plain = () => pending ?? get().map(({ id, shadow }) => ({ id, shadow }));
   const target = (members) => Math.min(selected ?? members.length, members.length, size() - 1);
   async function save(members) {
@@ -41,22 +41,29 @@ export function makePicker({ slots, search, results, size, get, set, find }) {
     }));
   }
 
-  const close = () => { hits = []; results.replaceChildren(); };
-  function pick(p) {
+  const box = makeSearch({ search, results, find, pick(p) {
     const members = [...plain()];
     members[target(members)] = { id: p.i, shadow: false };
     selected = null;
-    search.value = ''; close();
     save(members);
-  }
+  } });
 
+  return { render, reset() { selected = null; pending = null; drawn = null; box.clear(); } };
+}
+
+// Search box with a result list; pick(p) gets the chosen dex entry.
+export function makeSearch({ search, results, find, pick }) {
+  let active = 0, hits = [];
+  const close = () => { hits = []; results.replaceChildren(); };
+  const clear = () => { search.value = ''; close(); };
+  const choose = (p) => { clear(); pick(p); };
   search.addEventListener('input', () => {
     hits = find(search.value); active = 0;
     results.replaceChildren(...hits.map((p, i) => {
       const li = el('li', { role: 'option', className: i === active ? 'active' : '' },
         el('img', { src: `/sprite/${p.i}`, alt: '', width: 32, height: 32, loading: 'lazy' }),
         el('span', { textContent: p.d }), el('small', { textContent: p.t.join(' / ') }));
-      li.onmousedown = (e) => { e.preventDefault(); pick(p); };
+      li.onmousedown = (e) => { e.preventDefault(); choose(p); };
       return li;
     }));
   });
@@ -66,10 +73,10 @@ export function makePicker({ slots, search, results, size, get, set, find }) {
       e.preventDefault();
       active = (active + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
       [...results.children].forEach((li, i) => li.classList.toggle('active', i === active));
-    } else if (e.key === 'Enter') { e.preventDefault(); pick(hits[active]); }
+    } else if (e.key === 'Enter') { e.preventDefault(); choose(hits[active]); }
     else if (e.key === 'Escape') close();
   });
   search.addEventListener('blur', () => setTimeout(close, 150));
 
-  return { render, reset() { selected = null; pending = null; drawn = null; search.value = ''; close(); } };
+  return { clear };
 }

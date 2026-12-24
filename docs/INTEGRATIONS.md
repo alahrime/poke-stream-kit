@@ -15,6 +15,11 @@ All mutating calls are `POST` with `Content-Type: application/json`. If `control
 | `foes.set` | `{ "members": [{ "id": 260, "shadow": true }] }` the opponent being faced now. In `gbl`, `record.win`/`record.loss` moves it into the battle log. |
 | `battle.update` | `{ "id": 12, "foes": [...], "result": "L" }` (`foes` and `result` are each optional; never changes the score) |
 | `battle.remove` / `battles.clear` | `{ "id": 12 }` / — |
+| `board.add` | `{ "name": "BANS" }` |
+| `board.update` | `{ "id": 1, "name": "Picks", "on": false }` (`name` and `on` are each optional) |
+| `board.put` | `{ "id": 1, "mon": 184, "shadow": false, "by": "mika" }` |
+| `board.drop` / `board.shadow` | `{ "id": 1, "mon": 184, "shadow": false }` removes that entry / flips its Shadow |
+| `board.clear` / `board.remove` | `{ "id": 1 }` empties / deletes the board |
 | `team.set` | `{ "members": [{ "id": 10180, "shadow": false }], "name": "GL core" }` (ids = PokeAPI pokemon ids, see `public/shared/dex.json`) |
 | `league.set` | `{ "league": "ultra" }` (`great` / `ultra` / `master`; default `great`; re-sends the team to paragon2) |
 | `undo` | — |
@@ -25,7 +30,7 @@ These need a `controlToken`. Allowed ops: `record.win`, `record.loss`, `record.e
 
 ## Live data — `GET /events` (SSE)
 
-Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash, mode, foesView), `battles` (the log, oldest first; sent only when it changes), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
+Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash, mode, foesView), `battles` (the log, oldest first; sent only when it changes), `boards` (same), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
 
 ## paragon2
 

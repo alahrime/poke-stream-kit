@@ -47,3 +47,44 @@ export function fitMons({ n, w, h, cols: only, max = 176 }) {
   }
   return { cols: 1, rows: n, size: 1, level: 'bare' };
 }
+
+// Boards: titled cards of Pokémon, all with one sprite size so rows line up across cards.
+// Picks the largest sprites that show everything; past the smallest size, splits into pages of whole rows.
+export const BOARD = { pad: 24, head: 34 }; // card padding (both sides) and header height
+export function fitBoards({ counts, w, h, by = false }) {
+  const plan = (cols, size, labels) => {
+    const tile = { w: Math.floor(size * (labels ? 1.32 : 1)), h: Math.floor(size * (labels ? (by ? 1.48 : 1.28) : 1)) };
+    const boardW = Math.floor((w - GAP * (cols - 1)) / cols);
+    const inner = Math.floor((boardW - BOARD.pad + GAP) / (tile.w + GAP));
+    if (inner < 1) return null;
+    const pitch = tile.h + GAP, blocks = [];
+    let y = 0;
+    for (let i = 0; i < counts.length; i += cols) {
+      const rows = Math.ceil(Math.max(...counts.slice(i, i + cols)) / inner), first = y;
+      for (let r = 0; r < rows; r++) {
+        const top = r ? first + BOARD.pad / 2 + BOARD.head + r * pitch : first; // the header stays with its first row
+        const end = first + BOARD.pad / 2 + BOARD.head + r * pitch + tile.h + (r === rows - 1 ? BOARD.pad / 2 : 0);
+        blocks.push({ top, end });
+        y = end + GAP;
+      }
+    }
+    return { cols, inner, size, labels, tile, boardW, height: y - GAP, blocks };
+  };
+  const done = ({ blocks, ...f }) => {
+    const pages = [];
+    for (const b of blocks) {
+      const p = pages.at(-1);
+      if (p && b.end - p.top <= h) p.h = b.end - p.top; else pages.push({ top: b.top, h: b.end - b.top });
+    }
+    return { ...f, pages };
+  };
+  for (const [labels, min] of [[true, 64], [false, MIN_SPRITE]]) {
+    for (let size = MAX_SPRITE; size >= min; size--) for (let cols = 1; cols <= counts.length; cols++) {
+      const f = plan(cols, size, labels);
+      if (f && f.height <= h) return done(f);
+    }
+  }
+  let best = null;
+  for (let cols = 1; cols <= counts.length; cols++) { const f = plan(cols, MIN_SPRITE, false); if (f && f.height < (best?.height ?? Infinity)) best = f; }
+  return done(best ?? plan(1, 1, false));
+}

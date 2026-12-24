@@ -8,8 +8,8 @@ const enrich = (members, dex) => members.map((m) => {
   return { id: m.id, name: p?.d ?? `#${m.id}`, slug: p?.n ?? null, types: p?.t ?? [], shadow: m.shadow, sprite: `/sprite/${m.id}` };
 });
 
-// `battles` travels on its own topic (it can be large); `bench` is internal.
-export function buildView({ battles, bench, ...state }, dex) {
+// `battles` and `boards` travel on their own topics (they can be large); `bench` is internal.
+export function buildView({ battles, bench, boards, ...state }, dex) {
   const view = enrich(state.team.members, dex);
   const { current } = state.elo;
   const { active, startElo } = state.session;
@@ -28,4 +28,8 @@ export function buildBattles({ battles }, dex) {
   return { battles: battles.map(({ id, result, foes }) => ({
     id, result, foes: foes.map((m) => ({ id: m.id, name: dex.get(m.id)?.d ?? `#${m.id}`, shadow: m.shadow })),
   })) };
+}
+
+export function buildBoards({ boards }, dex) {
+  return { boards: boards.map((b) => ({ ...b, entries: b.entries.map((e) => ({ id: e.id, name: dex.get(e.id)?.d ?? `#${e.id}`, shadow: e.shadow, by: e.by })) })) };
 }

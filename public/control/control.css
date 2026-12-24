@@ -86,3 +86,11 @@ button.loss { background: var(--loss); border-color: var(--loss); }
 .log img.shadow { filter: drop-shadow(0 0 4px #a040ff); }
 .row + .slots { margin-top: 10px; }
 .log b { width: 14px; }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entries { list-style: none; margin: 10px 0 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.entries li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.entries img { object-fit: contain; flex: none; }
+.entries .who { flex: 1; min-width: 0; }
+.entries .who b, .entries .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

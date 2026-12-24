@@ -24,7 +24,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
 - Next: the ELO rank title, then spreadsheet export.
 
-## Boards — branch `feat/boards`
+## Boards (merged into `main`)
 - Design: `docs/superpowers/specs/2026-12-24-boards-design.md`. The streamer fills boards by hand; no Twitch connection, by their choice.
 - Sprite style: the streamer chose the animated pixel GIFs (2026-12-24) over HOME art with idle motion and GO art. Don't re-litigate.
 

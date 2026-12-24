@@ -22,7 +22,11 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - State: `mode`, `foes`, `bench` (the other format's team and opponent, swapped by `mode.set`), `battles`. The log has its own SSE topic. Layout maths is in `public/shared/fit.js`.
 - Checked in Chromium: 50 layouts (300×200 to 1920×1080, up to 250 teams), and a full walkthrough of both formats. Those scripts used Playwright and are not in the repo.
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
-- Next: connect paragon2 analysis (see Next work).
+- Next: see Next work.
+
+## paragon2 analysis — branch `feat/paragon2-builtin`
+- Design: `docs/superpowers/specs/2026-12-24-paragon2-analysis-design.md`. The engine is bundled (`src/integrations/paragon2-engine.mjs`, generated) and runs in a worker thread.
+- When paragon2's data changes: `npm run build:paragon2 -- <paragon2>/app`, `npm test`, commit. New forms may need a line in `paragon2-map.js`.
 
 ## Battle spreadsheet (merged into `main`)
 - Design: `docs/superpowers/specs/2026-12-24-battle-spreadsheet-design.md`. One list, `battles` (up to 10,000); the tracker shows those from `logStart` on, so Clear log only moves that marker.
@@ -57,9 +61,9 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - The SSE bus ignores backpressure.
 
 ## Next work (separate sessions)
-1. **paragon2 server script** (in the paragon2 repo `alahrime/pokemon-fullstack-app`, not here). paragon2 is a browser-only Vite/React + Supabase app with no HTTP endpoint. Plan: `app/scripts/stream-sidecar.ts`, bundled with `esbuild --platform=node` the way paragon2's other scripts are. It serves `POST /team`, maps `slug`+`shadow` to a speciesId, and replies within 3s with `topThreats`/`matrixFor` + `synergy` weaknesses. It then `POST`s `analyseTeam` (winRate, threats) to `/api/analysis` with `league` echoed.
+1. **Minimize / maximize (design with the streamer).** Their vision: many features that can each be minimized, maximized, dragged, dropped and omitted anywhere on the OBS canvas. Moving, resizing and hiding already work because each feature is its own OBS source. Missing: shrinking a feature to a small bar and expanding it again from the control panel.
 2. **Twitch Phase 2.** `src/integrations/twitch.js` should use EventSub over WebSocket, publish `alert` on the bus, and map redemptions to ops. See `docs/TWITCH-GROWTH.md`.
 3. Pick off the deferred minors above.
 
 ## Resume checklist
-`git clone`, then `npm test` (expect 104 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.
+`git clone`, then `npm test` (expect 111 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.

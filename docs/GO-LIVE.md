@@ -52,7 +52,7 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
 1. In OBS, turn on **Studio Mode**, or click **Start Recording** to record locally. Nothing goes to Twitch.
 2. In the control panel, press **Start stream** (at the top).
 3. Type your rating in **New rating** and press **Set**. The `elo` overlay updates, with your rank title from 2000 up. The title stays for the season even if your rating drops. Mistyped a rating? Press **Undo**, or **Edit best**. Press **New season** when a season starts.
-4. Pick a team: type a name in the search box (e.g. `galarian stun`) and pick from the list, three times. The `team` and `analysis` overlays update.
+4. Pick a team: type a name in the search box (e.g. `galarian stun`) and pick from the list, three times. The `team` and `analysis` overlays update. With all three in, `analysis` adds paragon2's simulated win rate and your five biggest threats (above 500 = you win). It assumes standard moves and IVs. Choose your league first.
 5. Press **Win** and **Loss** a few times. Watch the `record` overlay. Keyboard shortcuts work when you're not typing in a box: **W** = Win, **L** = Loss, **E** = End set, **Ctrl+Z** (Cmd+Z on Mac) = Undo.
 6. Press **End set**, then **Undo**. The set should come back.
    - **Battle tracker:** add Pokémon under **Opponent**, then press **Win** or **Loss**. The team moves into the `battles` overlay with a green or red edge. Only want the score? Skip the opponent and that battle isn't drawn.

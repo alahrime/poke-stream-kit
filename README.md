@@ -10,7 +10,7 @@ OBS overlays for Pokémon GO PvP streams, driven from a control panel you can op
 | `battles` | Every opponent you've faced with win/loss, shrinking then scrolling to fit any size; both teams in Show 6 |
 | `boards` | Titled lists of Pokémon you fill from the control panel, such as BANS or viewer picks |
 | `history` | Spreadsheet of your latest battles with both teams; the full one, with filters and download, is at `/history` |
-| `analysis` | Types that hit 2+ of your team super-effectively (built-in GO type chart, or paragon2) |
+| `analysis` | Types that hit 2+ of your team super-effectively plus paragon2's simulated win rate and top five threats for a team of 3 |
 | `spotify` | Now playing (art, title, artist, progress) |
 | `background` | Full-screen backdrop that recolours to your team's types |
 | `scene` | All widgets on one 1920×1080 transparent layer (one source = easiest on a laptop) |

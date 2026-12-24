@@ -90,10 +90,13 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
 .analysis .icon { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 .analysis .icon.shadow { filter: drop-shadow(0 0 4px #a040ff); }
 .analysis .abbr { display: inline-block; width: 32px; font-size: 11px; font-weight: 800; text-transform: uppercase; text-align: center; color: var(--muted); }
-.analysis .matrix { border-collapse: collapse; margin-top: 8px; }
+.analysis .matrix { border-collapse: collapse; margin-top: 2px; }
+.analysis .foe { text-align: left; }
+.analysis .foe > * { vertical-align: middle; }
+.analysis .foe .name { display: inline-block; max-width: 188px; margin-left: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .analysis .matrix th { font-size: 11px; font-weight: 700; padding: 0 2px; }
 .analysis .matrix td { padding: 2px; text-align: center; }
-.analysis .rating { display: inline-block; min-width: 36px; font-size: 12px; font-weight: 800; padding: 2px 4px; border-radius: 6px; color: #fff; font-variant-numeric: tabular-nums; }
+.analysis .rating { display: inline-block; min-width: 40px; font-size: 14px; font-weight: 800; padding: 2px 4px; border-radius: 6px; color: #fff; font-variant-numeric: tabular-nums; }
 
 .spotify { display: flex; gap: 12px; align-items: center; width: 440px; box-sizing: border-box; }
 .spotify.paused { opacity: .6; }

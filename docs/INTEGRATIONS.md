@@ -38,7 +38,7 @@ Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, t
 
 Asked only in the `gbl` format; Show 6 uses the built-in type chart.
 
-Set `"paragon2": { "url": "http://127.0.0.1:<port>/team" }` in `data/config.local.json` (optional `"timeoutMs"`, default 3000).
+Built in: with no `url` set, the kit runs a bundled copy of paragon2's engine and needs no setup (`"paragon2": { "builtin": false }` turns it off). To use your own server instead, set `"paragon2": { "url": "http://127.0.0.1:<port>/team" }` in `data/config.local.json` (optional `"timeoutMs"`, default 3000).
 
 1. **On every team or league change** we `POST` to that URL:
    ```json
@@ -66,7 +66,7 @@ Set `"paragon2": { "url": "http://127.0.0.1:<port>/team" }` in `data/config.loca
 
    **Merging:** analyses for the same team and league merge field by field. So a fast reply (weaknesses + matrix) followed by a slow `POST /api/analysis` (winRate + threats) shows both. Any team or league change clears the analysis.
 
-The `analysis` overlay shows the league, type weaknesses (paragon2's when present, otherwise the built-in GO type chart), the sim win rate, the top threats and the matchup matrix. Preview it with `/overlay/analysis?demo=1`.
+The `analysis` overlay shows the league, type weaknesses (paragon2's when present, otherwise the built-in GO type chart), the sim win rate, and either the matchup matrix (up to 5 foes) or, without one, the threats list. Preview it with `/overlay/analysis?demo=1`.
 
 ## Battle history
 `GET /api/history?league=great&result=W&mon=184&limit=50` returns `{ total, wins, losses, rows }`, newest first; every filter is optional. `/api/history.csv` takes the same filters and returns all matching rows.

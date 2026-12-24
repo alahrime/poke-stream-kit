@@ -27,7 +27,7 @@ async function api(path, body) {
 }
 // One at a time, in order: on a slow connection Win must not overtake the Pokémon picked just before it.
 let queue = Promise.resolve();
-const op = (o) => (queue = queue.then(() => api('/api/op', o)).catch(() => {}));
+const op = (o) => (queue = queue.then(() => api('/api/op', o)).catch(() => null)); // null = refused (already shown as a toast)
 
 let toastTimer;
 function toast(msg) {
@@ -126,10 +126,14 @@ $('logMore').onclick = () => { logLimit += 100; renderLog(); };
 $('logClear').onclick = () => { if (confirm(`Clear all ${battles.length} logged battles?`)) op({ op: 'battles.clear' }); };
 
 // ---- Boards ----
-let boards = null, boardId = null;
+let boards = null, boardId = null, newBoardId = null;
 const board = () => boards?.find((b) => b.id === boardId);
 function renderBoards() {
-  if (!board()) boardId = boards.at(-1)?.id ?? null;
+  if (boards.some((b) => b.id === newBoardId)) { boardId = newBoardId; newBoardId = null; }
+  if (!board()) {
+    if (boardId != null) { boardSearch.clear(); $('boardBy').value = ''; toast('That board was deleted'); } // never move a half-typed pick to another board
+    boardId = boards.at(-1)?.id ?? null;
+  }
   const b = board();
   $('boardTabs').replaceChildren(...boards.map((x) => {
     const tab = el('button', { className: `mini${x === b ? ' on' : ''}`, textContent: x.on ? x.name : `${x.name} (off)` });
@@ -152,17 +156,22 @@ function renderBoards() {
       el('span', { className: 'who' }, el('b', { textContent: e.name }), el('small', { className: 'muted', textContent: e.by ? `by ${e.by}` : '' })), shadow, rm);
   }) : [el('li', { className: 'muted', textContent: 'Empty, so nothing shows in OBS yet.' })]));
 }
-makeSearch({
+const boardSearch = makeSearch({
   search: $('boardSearch'), results: $('boardResults'), find: (q) => searchDex(dex, q),
-  pick(p) { op({ op: 'board.put', id: boardId, mon: p.i, by: $('boardBy').value }); $('boardBy').value = ''; },
+  async pick(p) {
+    const by = $('boardBy').value;
+    if (await op({ op: 'board.put', id: boardId, mon: p.i, by }) && $('boardBy').value === by) $('boardBy').value = '';
+  },
 });
 $('boardForm').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('boardName').value.trim();
   if (!name) return toast('Give the board a name');
+  const view = await op({ op: 'board.add', name });
+  if (!view) return;
   $('boardName').value = '';
-  boardId = null; // select the new board when it arrives
-  await op({ op: 'board.add', name });
+  newBoardId = view.nextBoardId - 1; // select it, whether or not it has arrived yet
+  renderBoards();
 };
 $('boardOn').onclick = () => op({ op: 'board.update', id: boardId, on: !board().on });
 $('boardRename').onclick = () => { const name = prompt('Board header:', board().name)?.trim(); if (name) op({ op: 'board.update', id: boardId, name }); };

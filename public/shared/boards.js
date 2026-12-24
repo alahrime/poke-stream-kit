@@ -10,6 +10,7 @@ const PAGE_MS = 6000;
 function tile(e, anim) {
   const t = $('div', 'mon pop');
   t.append(sprite(e, { anim }), $('div', 'name', e.name), $('div', 'by', e.by && `by ${e.by}`));
+  t.onanimationend = () => t.classList.remove('pop');
   return t;
 }
 
@@ -17,12 +18,15 @@ function tile(e, anim) {
 function reconcile(parent, items, keyOf, make) {
   const old = parent._kids ?? new Map();
   parent._kids = new Map(items.map((it) => { const k = keyOf(it); return [k, old.get(k) ?? make(it)]; }));
-  const kids = [...parent._kids.values()];
-  if (kids.length !== parent.children.length || kids.some((k, i) => k !== parent.children[i])) parent.replaceChildren(...kids);
+  const kids = [...parent._kids.values()], keep = new Set(kids);
+  for (const c of [...parent.children]) if (!keep.has(c)) c.remove();
+  kids.forEach((k, i) => { if (parent.children[i] !== k) parent.insertBefore(k, parent.children[i] ?? null); }); // others are not touched
   return kids;
 }
 
-function showPage(el, pages, i) {
+function showPage(el, i) {
+  const pages = el._pages;
+  el._page = i;
   el.style.height = px(pages[i].h); // whole rows only
   el._track.style.transform = `translateY(${-pages[i].top}px)`;
 }
@@ -45,8 +49,7 @@ export const boardsWidget = {
     const key = JSON.stringify([shown, w, h]);
     if (el._key === key) return; // score or ELO changed: leave the page alone
     el._key = key;
-    clearInterval(el._timer);
-    if (!shown.length) { el._track.replaceChildren(); el._track._kids = null; return; }
+    if (!shown.length) { clearInterval(el._timer); el._timer = null; el._page = 0; el._track.replaceChildren(); el._track._kids = null; return; }
     const f = fitBoards({ counts: shown.map((b) => b.entries.length), w, h, by: shown.some((b) => b.entries.some((e) => e.by)) });
     const anim = shown.reduce((n, b) => n + b.entries.length, 0) <= ANIMATE_UP_TO;
     const cards = reconcile(el._track, shown, (b) => b.id, () => { const c = $('div', 'card board'); c.append($('div', 'board-name'), $('div', 'board-mons')); return c; });
@@ -63,8 +66,9 @@ export const boardsWidget = {
     t.style.setProperty('--mon-h', px(f.tile.h));
     t.style.setProperty('--gap', px(GAP));
     t.style.gridTemplateColumns = `repeat(${f.cols}, auto)`;
-    let page = 0;
-    showPage(el, f.pages, 0);
-    if (f.pages.length > 1) el._timer = setInterval(() => showPage(el, f.pages, page = (page + 1) % f.pages.length), PAGE_MS);
+    el._pages = f.pages;
+    showPage(el, Math.min(el._page ?? 0, f.pages.length - 1)); // an edit keeps the page and the rhythm
+    if (f.pages.length > 1) el._timer ??= setInterval(() => showPage(el, (el._page + 1) % el._pages.length), PAGE_MS);
+    else { clearInterval(el._timer); el._timer = null; }
   },
 };

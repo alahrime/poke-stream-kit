@@ -237,7 +237,7 @@ function subscribe(topics, onData) {
   };
   if (!globalThis.SharedWorker) return direct();
   try {
-    const worker = new SharedWorker('/shared/live.js');
+    const worker = new SharedWorker('/shared/live.js?v=2');
     worker.onerror = direct;
     worker.port.onmessage = (e) => onData(...e.data);
     addEventListener('pagehide', () => worker.port.postMessage('bye'));

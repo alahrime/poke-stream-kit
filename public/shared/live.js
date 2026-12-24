@@ -1,5 +1,6 @@
 // SharedWorker: one live connection shared by every open overlay. Browsers allow only 6 connections
 // per host, so one connection per OBS source would leave the later sources unable to load.
+// After changing this file, raise ?v= in overlay.js: a running worker outlives a source refresh.
 const TOPICS = ['state', 'battles', 'boards', 'spotify', 'analysis'];
 const ports = new Set();
 const last = new Map();

@@ -39,6 +39,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - The paragon2 webhook uses a hard `Promise.race` timeout as well as an AbortSignal.
 
 ## Deferred minors (from final review)
+- An overlay keeps a placeholder sprite (failed download) until that Pokémon is re-added or the source is refreshed.
 - `decodeURIComponent` on a malformed `%` path returns 500. It should return 404.
 - `POST /api/teams/save` with a JSON `null` body returns 500. It should return 400.
 - An oversized body destroys the socket. It should return 413.

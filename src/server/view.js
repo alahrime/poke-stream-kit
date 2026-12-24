@@ -9,7 +9,7 @@ const enrich = (members, dex) => members.map((m) => {
 });
 
 // `battles` and `boards` travel on their own topics (they can be large); `bench` is internal.
-export function buildView({ battles, bench, boards, nextBoardId, ...state }, dex) {
+export function buildView({ battles, bench, boards, ...state }, dex) {
   const view = enrich(state.team.members, dex);
   const { current } = state.elo;
   const { active, startElo } = state.session;

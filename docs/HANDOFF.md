@@ -26,7 +26,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 
 ## Boards — branch `feat/boards`
 - Design: `docs/superpowers/specs/2026-12-24-boards-design.md`. The streamer fills boards by hand; no Twitch connection, by their choice.
-- Sprite style is waiting for the streamer's pick (paragon2/HOME art with idle motion, GO art, or the current animated GIFs).
+- Sprite style: the streamer chose the animated pixel GIFs (2026-12-24) over HOME art with idle motion and GO art. Don't re-litigate.
 
 ## Not yet verified
 - A real Spotify OAuth login, which needs the user's Spotify developer app (see docs/SETUP.md §3).

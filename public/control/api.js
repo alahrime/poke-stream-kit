@@ -3,12 +3,13 @@ const $ = (id) => document.getElementById(id);
 const tokenKey = 'psk-token';
 const getToken = () => { try { return localStorage.getItem(tokenKey) ?? ''; } catch { return ''; } };
 export async function api(path, body) {
-  const res = await fetch(path, {
+  let res;
+  try { res = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-control-token': getToken() },
     body: JSON.stringify(body ?? {}),
     signal: AbortSignal.timeout(8000),
-  });
+  }); } catch (e) { toast('Not saved: the server did not answer. Is it running?'); throw e; }
   if (res.status === 401) {
     const t = prompt('Control token (from data/config.local.json):');
     if (t) { try { localStorage.setItem(tokenKey, t); } catch {} return api(path, body); }

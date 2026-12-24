@@ -96,10 +96,11 @@ export function fitTable({ n, w, h }) {
   const room = h - TABLE.pad - TABLE.head;
   const fit = (size) => Math.max(1, Math.min(n, Math.floor(room / (size + TABLE.row))));
   const width = (size, cols) => TABLE.pad + 6 * size + COL.result + 2 * TABLE.gap + cols.reduce((sum, c) => sum + COL[c] + TABLE.gap, 0);
-  const wide = Math.floor((w - width(0, [])) / 6);
+  const cols = []; // chosen from the width alone, so they stay put as battles are added
+  for (const c of ['elo', 'league', 'date']) if (width(TABLE.min, [...cols, c]) <= w) cols.push(c); else break;
+  const wide = Math.floor((w - width(0, cols)) / 6);
   let size = Math.min(TABLE.max, wide, Math.floor(room / fit(TABLE.min)) - TABLE.row);
   size = Math.max(24, size);
-  const rows = fit(size), cols = [];
-  for (const c of ['elo', 'league', 'date']) if (width(size, [...cols, c]) <= w) cols.push(c); else break;
+  const rows = fit(size);
   return { size, rows, cols, widths: { ...COL, team: 3 * size, foes: 3 * size }, width: width(size, cols), height: TABLE.pad + TABLE.head + rows * (size + TABLE.row) };
 }

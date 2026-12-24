@@ -3,7 +3,8 @@ import { fitTable } from './fit.js';
 import { $, sprite, px, reconcile } from './mons.js';
 
 export const LEAGUE = { great: 'Great', ultra: 'Ultra', master: 'Master' };
-export const shortDate = (at) => (at == null ? '' : new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+export const shortDate = (at, year = false) => (at == null ? '' : new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...(year && { year: 'numeric' }) }));
+export const isThisYear = (at) => new Date(at).getFullYear() === new Date().getFullYear();
 const TITLES = { date: 'Date', league: 'League', team: 'My team', foes: 'Opponent', result: '', elo: 'ELO' };
 const ANIMATE_UP_TO = 60; // ten full rows
 

@@ -3,7 +3,7 @@ import { op, toast } from '/control/api.js';
 import { makeSearch, el } from '/control/picker.js';
 import { searchDex } from '/shared/search.js';
 import { sprite, reconcile } from '/shared/mons.js';
-import { LEAGUE, shortDate } from '/shared/history.js';
+import { LEAGUE, shortDate, isThisYear } from '/shared/history.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 50, ANIMATED_ROWS = 10;
@@ -33,7 +33,7 @@ function draw({ total, wins, losses, rows }) {
   $('totals').textContent = total ? `${wins} won, ${losses} lost (${Math.round((wins / total) * 100)}% wins)` : filtered ? 'No battles match these filters.' : 'Battles appear here when you press Win or Loss.';
   reconcile($('rows'), rows.map((r, i) => ({ ...r, anim: i < ANIMATED_ROWS })), (r) => JSON.stringify(r), (r) => el('tr', {},
     el('td', { className: 'muted', textContent: r.n }),
-    el('td', { textContent: shortDate(r.at) }),
+    el('td', {}, shortDate(r.at, !isThisYear(r.at)), el('small', { className: 'meta muted', textContent: [LEAGUE[r.league], r.elo].filter(Boolean).join(' · ') })),
     el('td', { textContent: LEAGUE[r.league] ?? '' }),
     side(r.team, r.anim), side(r.foes, r.anim),
     el('td', {}, el('span', { className: `res${r.result === 'L' ? ' l' : ''}`, textContent: r.result === 'W' ? 'Win' : 'Loss' })),

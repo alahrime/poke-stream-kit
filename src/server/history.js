@@ -18,6 +18,9 @@ function select({ battles }, { league, result, mon } = {}) {
 }
 
 const slim = (members, dex) => enrich(members, dex).map(({ id, name, shadow }) => ({ id, name, shadow }));
+// Forms the picture source doesn't have; the species picture stands in, as in the overlays.
+const NO_PICTURE = /^(pikachu-(rock-star|belle|pop-star|phd|libre|cosplay)|(koraidon|miraidon)-.+)$/;
+const pictureId = (id, dex) => { const p = dex.get(id); return p && NO_PICTURE.test(p.n) ? p.s : id; };
 
 export function queryHistory(state, dex, { limit = 50, ...filter } = {}) {
   const all = select(state, filter);
@@ -41,7 +44,7 @@ const when = (at) => { if (at == null) return ''; const d = new Date(at), p = (x
 
 export function historyCsv(state, dex, filter) {
   const label = (m) => plain((m.shadow ? 'Shadow ' : '') + m.name);
-  const picture = (m) => quote(`=IMAGE("${PICTURES}${m.id}.png")`);
+  const picture = (m) => quote(`=IMAGE("${PICTURES}${pictureId(m.id, dex)}.png")`);
   const sides = (a, b) => [1, 2, 3].map((i) => `${a} ${i}`).concat([1, 2, 3].map((i) => `${b} ${i}`));
   const head = ['#', 'Date', 'League', 'Result', 'ELO', ...sides('My team', 'Opponent'), ...sides('My picture', 'Opponent picture')].map(quote);
   const lines = select(state, filter).map((b) => {

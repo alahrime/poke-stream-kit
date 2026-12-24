@@ -89,3 +89,19 @@ test('fitTable: rows and columns stay inside the source', () => {
   assert.deepEqual(fitTable({ n: 10, w: 960, h: 540 }).cols, ['elo', 'league', 'date']);
   assert.deepEqual(fitTable({ n: 3, w: 300, h: 200 }).cols, []);
 });
+
+test('fitTable: columns depend on the width only, so none appear or vanish as battles are added', () => {
+  for (const [w, h] of [[420, 400], [620, 1060], [940, 520], [1900, 180]]) {
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => fitTable({ n: i + 1, w, h }).cols.join()));
+    assert.equal(seen.size, 1, `${w}x${h}: ${[...seen].join(' | ')}`);
+  }
+  assert.deepEqual(fitTable({ n: 1, w: 620, h: 1060 }).cols, ['elo', 'league', 'date']);
+});
+
+test('CSV uses the species picture for forms that have none of their own', () => {
+  const forms = new Map([[184, { d: 'Azumarill', s: 184, t: [] }], [500, { d: 'Pikachu Rock Star', n: 'pikachu-rock-star', s: 25, t: [] }], [501, { d: 'Koraidon', n: 'koraidon-limited-build', s: 1007, t: [] }]]);
+  const s = run([{ op: 'foes.set', members: m(184, 500, 501) }, win]);
+  const csv = historyCsv(s, forms);
+  for (const id of [184, 25, 1007]) assert.ok(csv.includes(`/home/${id}.png`), String(id));
+  assert.ok(!csv.includes('/home/500.png') && !csv.includes('/home/501.png'));
+});

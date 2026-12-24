@@ -84,3 +84,5 @@ button.loss { background: var(--loss); border-color: var(--loss); }
 .log .num { color: var(--muted); font-weight: 400; font-size: 12px; min-width: 24px; text-align: left; }
 .log img { object-fit: contain; flex: none; }
 .log img.shadow { filter: drop-shadow(0 0 4px #a040ff); }
+.row + .slots { margin-top: 10px; }
+.log b { width: 14px; }

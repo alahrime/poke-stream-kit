@@ -11,6 +11,10 @@ All mutating calls are `POST` with `Content-Type: application/json`. If `control
 | `record.win` / `record.loss` | — (409 once the set has 5 games) |
 | `record.set` | `{ "wins": 2, "losses": 1 }` |
 | `record.endSet` / `record.clearHistory` | — |
+| `mode.set` | `{ "mode": "gbl" }` (3 Pokémon) or `"show6"` (6). Each format keeps its own team and opponent. |
+| `foes.set` | `{ "members": [{ "id": 260, "shadow": true }] }` the opponent being faced now. In `gbl`, `record.win`/`record.loss` moves it into the battle log. |
+| `battle.update` | `{ "id": 12, "foes": [...], "result": "L" }` (`foes` and `result` are each optional; never changes the score) |
+| `battle.remove` / `battles.clear` | `{ "id": 12 }` / — |
 | `team.set` | `{ "members": [{ "id": 10180, "shadow": false }], "name": "GL core" }` (ids = PokeAPI pokemon ids, see `public/shared/dex.json`) |
 | `league.set` | `{ "league": "ultra" }` (`great` / `ultra` / `master`; default `great`; re-sends the team to paragon2) |
 | `undo` | — |
@@ -21,9 +25,11 @@ These need a `controlToken`. Allowed ops: `record.win`, `record.loss`, `record.e
 
 ## Live data — `GET /events` (SSE)
 
-Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
+Topics: `state` (full view: elo, record, league, team.view, theme, weaknesses, teamHash, mode, foesView), `battles` (the log, oldest first; sent only when it changes), `spotify`, `analysis`. A snapshot of every topic is sent on connect.
 
 ## paragon2
+
+Asked only in the `gbl` format; Show 6 uses the built-in type chart.
 
 Set `"paragon2": { "url": "http://127.0.0.1:<port>/team" }` in `data/config.local.json` (optional `"timeoutMs"`, default 3000).
 

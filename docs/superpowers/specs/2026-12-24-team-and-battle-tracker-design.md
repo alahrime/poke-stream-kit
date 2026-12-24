@@ -1,6 +1,6 @@
 # Team viewer and battle tracker: design
 
-_Status: draft, waiting for the streamer's approval_
+_Status: draft, approved by the streamer 2026-12-24_
 
 ## Why
 Viewers should see at a glance what the streamer is running and what they have been facing. The streamer is new to Twitch and plays while operating this, so entry has to be quick. Items marked **(call)** are the author's choices, not the streamer's.

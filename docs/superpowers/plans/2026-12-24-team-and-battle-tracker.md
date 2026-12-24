@@ -32,9 +32,9 @@
 
 ## Tasks
 Each: failing test, run it, implement, `npm test`, commit.
-- [ ] **1. Store** (`src/server/store.js`, `test/formats.test.js`): formats, draft, log, corrections, undo, migration, 1,000 cap, full-set refusal.
-- [ ] **2. Server wiring** (`view.js`, `app.js`, `sprites.js`): `battles` topic, saved-team formats, paragon2 only in `gbl`, animated sprite route with fallback.
-- [ ] **3. Fitting** (`public/shared/fit.js`, `test/fit.test.js`): for every size in the spec and n up to 1,000, the computed grid stays inside the box or reports `scroll`.
-- [ ] **4. Overlays** (`public/shared/mons.js`, `battles.js`, `overlay.js`, `overlay.css`, `public/overlays/battles.html`): responsive team viewer, tracker, demo mode.
-- [ ] **5. Control panel** (`public/control/*`, new `picker.js`): format switch, opponent picker, battle log and editing, New match, per-format saved teams.
-- [ ] **6. Browser checks and docs**: Playwright matrix from the spec; `GO-LIVE.md`, `INTEGRATIONS.md`, `HANDOFF.md`, `README.md`, `CLAUDE.md`.
+- [x] **1. Store** (`src/server/store.js`, `test/formats.test.js`): formats, draft, log, corrections, undo, migration, 1,000 cap, full-set refusal.
+- [x] **2. Server wiring** (`view.js`, `app.js`, `sprites.js`): `battles` topic, saved-team formats, paragon2 only in `gbl`, animated sprite route with fallback.
+- [x] **3. Fitting** (`public/shared/fit.js`, `test/fit.test.js`): for every size in the spec and n up to 1,000, the computed grid stays inside the box or reports `scroll`.
+- [x] **4. Overlays** (`public/shared/mons.js`, `battles.js`, `overlay.js`, `overlay.css`, `public/overlays/battles.html`): responsive team viewer, tracker, demo mode.
+- [x] **5. Control panel** (`public/control/*`, new `picker.js`): format switch, opponent picker, battle log and editing, New match, per-format saved teams.
+- [x] **6. Browser checks and docs**: Playwright matrix from the spec; `GO-LIVE.md`, `INTEGRATIONS.md`, `HANDOFF.md`, `README.md`, `CLAUDE.md`.

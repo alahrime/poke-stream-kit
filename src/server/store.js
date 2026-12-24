@@ -17,7 +17,7 @@ export function initialState() {
   return {
     version: VERSION,
     rev: 0,
-    elo: { current: null },
+    elo: { current: null, best: null }, // best: this season's highest, which decides the rank title
     session: { active: false, startElo: null, startedAt: null },
     record: { wins: 0, losses: 0, history: [] },
     team: { name: '', members: [] },
@@ -39,6 +39,8 @@ const cleanMembers = (list, max) => (Array.isArray(list) ? list : [])
   .filter((m) => isInt(m?.id, 1, 99999)).slice(0, max).map((m) => ({ id: m.id, shadow: m.shadow === true }));
 const cleanTeam = (t, max) => ({ name: typeof t.name === 'string' ? t.name.slice(0, 40) : '', members: cleanMembers(t.members, max) });
 
+const rating = (v) => (isInt(v, 0, 9999) ? v : null);
+const highest = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const boardName = (v) => text(v, 30);
 const sameMon = (a, id, shadow) => a.id === id && a.shadow === (shadow === true);
@@ -73,7 +75,7 @@ export function migrate(raw) {
   const s = {
     version: VERSION,
     rev: isInt(r.rev, 0, Number.MAX_SAFE_INTEGER) ? r.rev : 0,
-    elo: { current: isInt(elo.current, 0, 9999) ? elo.current : null },
+    elo: { current: rating(elo.current), best: highest(rating(elo.best), rating(elo.current)) },
     session: {
       active: ses.active === true,
       startElo: isInt(ses.startElo, 0, 9999) ? ses.startElo : null,
@@ -160,7 +162,16 @@ export function applyOp(state, cmd, ctx) {
   switch (cmd?.op) {
     case 'elo.set':
       if (!isInt(cmd.value, 0, 9999)) throw invalid('elo must be an integer 0-9999');
-      s.elo.current = cmd.value;
+      s.elo = { current: cmd.value, best: highest(s.elo.best, cmd.value) };
+      if (s.session.active) s.session.startElo ??= cmd.value; // first rating of the stream, or of a new season
+      break;
+    case 'elo.best':
+      if (!isInt(cmd.value, s.elo.current ?? 0, 9999)) throw invalid(`season best must be ${s.elo.current ?? 0}-9999`);
+      s.elo.best = cmd.value;
+      break;
+    case 'season.new':
+      s.elo = { current: null, best: null };
+      s.session.startElo = null;
       break;
     case 'session.start':
       s.session = { active: true, startElo: s.elo.current, startedAt: ctx.now() };

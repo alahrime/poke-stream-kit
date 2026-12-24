@@ -29,7 +29,14 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
 .bump { animation: bump .45s ease; }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
-.elo { min-width: 180px; }
+.elo { box-sizing: border-box; min-width: 216px; max-width: 338px; }
+.elo-top { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.rank { min-width: 0; font-size: 15px; line-height: 17px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd166; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-up .rank { animation: rank-in 2.4s ease-out; }
+.elo::after { content: ""; position: absolute; inset: 0; border-radius: 16px; opacity: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255,209,102,.55) 50%, transparent 65%) 150% 0 / 300% 100% no-repeat; box-shadow: inset 0 0 0 2px #ffd166; }
+.rank-up::after { animation: rank-shine 2.4s ease-in-out; }
+@keyframes rank-in { 0% { opacity: 0; transform: translateY(8px); } 25%, 100% { opacity: 1; transform: none; } }
+@keyframes rank-shine { 0% { opacity: 0; background-position: 150% 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; background-position: -50% 0; } }
 .delta { font-size: 18px; font-weight: 700; color: var(--muted); min-height: 22px; }
 .delta.up { color: var(--win); } .delta.down { color: var(--loss); }
 

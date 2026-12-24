@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { loadJson, saveJsonAtomic, debouncedSaver } from './persist.js';
 import { Store, migrate, parseMembers, OpError, teamHash, FORMATS } from './store.js';
-import { buildView, buildBattles, buildBoards } from './view.js';
+import { buildView, buildBattles, buildBoards, rankList } from './view.js';
 import { Bus } from './bus.js';
 import { Sprites } from './sprites.js';
 import { checkRequest, checkHotkey, validateConfig } from './security.js';
@@ -23,6 +23,7 @@ const MAX_BODY = 64 * 1024;
 export async function createApp({ configDir = join(ROOT, 'config'), dataDir = join(ROOT, 'data'), overrides, fetchImpl = fetch } = {}) {
   const cfg = loadConfig({ configDir, dataDir, overrides });
   validateConfig(cfg);
+  const ranks = rankList(cfg.ranks);
 
   const dexList = JSON.parse(readFileSync(join(PUBLIC, 'shared', 'dex.json'), 'utf8'));
   const dex = new Map(dexList.map((p) => [p.i, p]));
@@ -44,14 +45,14 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
     ctx,
     save: saveState,
     onChange: (next, prev) => {
-      const view = buildView(next, dex);
+      const view = buildView(next, dex, ranks);
       if (next.battles !== prev.battles) bus.publish('battles', buildBattles(next, dex));
       if (next.boards !== prev.boards) bus.publish('boards', buildBoards(next, dex));
       bus.publish('state', view);
       if (view.teamHash !== teamHash(prev.team.members) || next.league !== prev.league || next.mode !== prev.mode) askParagon2(view);
     },
   });
-  const initial = buildView(store.state, dex);
+  const initial = buildView(store.state, dex, ranks);
   bus.publish('battles', buildBattles(store.state, dex));
   bus.publish('boards', buildBoards(store.state, dex));
   bus.publish('state', initial);
@@ -108,7 +109,7 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
     if (req.method === 'GET') {
       if (p === '/') return send(res, 302, '', { location: '/control/' });
       if (p === '/events') return bus.attach(req, res);
-      if (p === '/api/state') return send(res, 200, buildView(store.state, dex));
+      if (p === '/api/state') return send(res, 200, buildView(store.state, dex, ranks));
       if (p === '/api/teams') return send(res, 200, teams());
       if (p === '/api/info') return send(res, 200, { port: cfg.port, tokenRequired: !!cfg.controlToken, spotifyConfigured: !!cfg.spotify?.clientId, paragon2: !!cfg.paragon2?.url });
       if (p === '/api/hotkey') {
@@ -145,7 +146,7 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
     if (req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (p === '/api/op') return send(res, 200, buildView(store.apply(body), dex));
+        if (p === '/api/op') return send(res, 200, buildView(store.apply(body), dex, ranks));
         if (p === '/api/teams/save') {
           const name = typeof body.name === 'string' ? body.name.trim().slice(0, 40) : '';
           if (!name) throw new OpError('INVALID', 'preset needs a name');

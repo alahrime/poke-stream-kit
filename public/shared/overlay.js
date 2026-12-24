@@ -19,7 +19,9 @@ const widgets = {
   elo: {
     mount(root) {
       const card = $('div', 'card elo');
-      card.append($('div', 'label', 'ELO'), $('div', 'big value', '—'), $('div', 'delta'));
+      const top = $('div', 'elo-top');
+      top.append($('div', 'label', 'ELO'), $('div', 'rank'));
+      card.append(top, $('div', 'big value', '—'), $('div', 'delta'));
       root.append(card);
       return card;
     },
@@ -28,6 +30,11 @@ const widgets = {
       const v = card.querySelector('.value'), d = card.querySelector('.delta');
       const text = state.elo.current ?? '—';
       if (v.textContent !== String(text)) { v.textContent = text; bump(v); }
+      const { rank } = state.elo, title = card.querySelector('.rank');
+      title.textContent = rank ? `★ ${rank.name}` : '';
+      const level = rank?.rating ?? -1;
+      if (card._level !== undefined && level > card._level) restart(card, 'rank-up'); // not on page load, or on the way down
+      card._level = level;
       const delta = state.elo.delta;
       d.textContent = delta == null ? '' : `${delta >= 0 ? '+' : ''}${delta} today`;
       d.className = `delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}`;
@@ -175,7 +182,7 @@ const widgets = {
 
 const DEMO = {
   state: {
-    elo: { current: 2614, delta: 37 },
+    elo: { current: 2614, delta: 37, rank: { name: 'Veteran', rating: 2500 } },
     session: { active: true, startedAt: 0 },
     record: { wins: 3, losses: 1, history: [{ wins: 4, losses: 1, endedAt: 1 }, { wins: 2, losses: 3, endedAt: 2 }] },
     teamHash: 'demo',

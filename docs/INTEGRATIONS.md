@@ -11,6 +11,8 @@ All mutating calls are `POST` with `Content-Type: application/json`. If `control
 | `record.win` / `record.loss` | — (409 once the set has 5 games) |
 | `record.set` | `{ "wins": 2, "losses": 1 }` |
 | `record.endSet` / `record.clearHistory` | — |
+| `elo.best` | `{ "value": 2761 }` corrects the season best, which decides the rank title |
+| `season.new` | — clears the rating and season best |
 | `mode.set` | `{ "mode": "gbl" }` (3 Pokémon) or `"show6"` (6). Each format keeps its own team and opponent. |
 | `foes.set` | `{ "members": [{ "id": 260, "shadow": true }] }` the opponent being faced now. In `gbl`, `record.win`/`record.loss` moves it into the battle log. |
 | `battle.update` | `{ "id": 12, "foes": [...], "result": "L" }` (`foes` and `result` are each optional; never changes the score) |

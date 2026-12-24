@@ -8,14 +8,20 @@ const enrich = (members, dex) => members.map((m) => {
   return { id: m.id, name: p?.d ?? `#${m.id}`, slug: p?.n ?? null, types: p?.t ?? [], shadow: m.shadow, sprite: `/sprite/${m.id}` };
 });
 
+const RANKS = [{ name: 'Ace', rating: 2000 }, { name: 'Veteran', rating: 2500 }, { name: 'Expert', rating: 2750 }, { name: 'Legend', rating: 3000 }];
+// `ranks` from the settings file; [] turns titles off.
+export const rankList = (list) => (Array.isArray(list) ? list : RANKS)
+  .filter((r) => typeof r?.name === 'string' && r.name.trim() && Number.isFinite(r.rating))
+  .map((r) => ({ name: r.name.trim().slice(0, 20), rating: r.rating })).sort((a, b) => a.rating - b.rating);
+
 // `battles` and `boards` travel on their own topics (they can be large); `bench` is internal.
-export function buildView({ battles, bench, boards, ...state }, dex) {
+export function buildView({ battles, bench, boards, ...state }, dex, ranks = RANKS) {
   const view = enrich(state.team.members, dex);
-  const { current } = state.elo;
+  const { current, best } = state.elo;
   const { active, startElo } = state.session;
   return {
     ...state,
-    elo: { ...state.elo, delta: active && current != null && startElo != null ? current - startElo : null },
+    elo: { ...state.elo, delta: active && current != null && startElo != null ? current - startElo : null, rank: (best != null && ranks.findLast((r) => best >= r.rating)) || null },
     team: { ...state.team, view },
     foesView: enrich(state.foes, dex),
     teamHash: teamHash(state.team.members),

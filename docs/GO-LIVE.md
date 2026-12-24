@@ -50,7 +50,7 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
 
 1. In OBS, turn on **Studio Mode**, or click **Start Recording** to record locally. Nothing goes to Twitch.
 2. In the control panel, press **Start stream** (at the top).
-3. Type your rating in **New rating** and press **Set**. The `elo` overlay updates.
+3. Type your rating in **New rating** and press **Set**. The `elo` overlay updates, with your rank title from 2000 up. The title stays for the season even if your rating drops. Mistyped a rating? Press **Undo**, or **Edit best**. Press **New season** when a season starts.
 4. Pick a team: type a name in the search box (e.g. `galarian stun`) and pick from the list, three times. The `team` and `analysis` overlays update.
 5. Press **Win** and **Loss** a few times. Watch the `record` overlay. Keyboard shortcuts work when you're not typing in a box: **W** = Win, **L** = Loss, **E** = End set, **Ctrl+Z** (Cmd+Z on Mac) = Undo.
 6. Press **End set**, then **Undo**. The set should come back.

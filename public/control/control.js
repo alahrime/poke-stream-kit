@@ -47,6 +47,8 @@ function render() {
     el('li', { className: h.wins > h.losses ? 'w' : 'l', textContent: `${h.wins} - ${h.losses}` })));
 
   $('eloNow').textContent = elo.current ?? '—';
+  $('eloBest').textContent = elo.best == null ? 'Your rank title appears once you enter a rating.' : `Season best ${elo.best}: ${elo.rank ? `${elo.rank.name} title` : 'no title yet'}`;
+  $('bestEdit').hidden = $('seasonNew').hidden = elo.best == null;
   $('eloDelta').textContent = elo.delta == null ? '' : `${elo.delta >= 0 ? '+' : ''}${elo.delta} this stream`;
   $('eloDelta').className = `delta ${elo.delta > 0 ? 'up' : elo.delta < 0 ? 'down' : ''}`;
   $('session').textContent = session.active ? 'End stream' : 'Start stream';
@@ -223,6 +225,11 @@ $('session').onclick = () => {
   else op({ op: 'session.start' });
 };
 $('league').onchange = (e) => op({ op: 'league.set', league: e.target.value });
+$('bestEdit').onclick = () => {
+  const v = prompt('Highest rating this season (sets your rank title):', state.elo.best)?.trim();
+  if (v) op({ op: 'elo.best', value: Number(v) });
+};
+$('seasonNew').onclick = () => { if (confirm('Start a new season? This clears your rating and rank title.')) op({ op: 'season.new' }); };
 $('eloForm').onsubmit = (e) => { e.preventDefault(); op({ op: 'elo.set', value: Number($('eloInput').value) }).then(() => { $('eloInput').value = ''; }); };
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea')) return;

@@ -94,3 +94,4 @@ button.loss { background: var(--loss); border-color: var(--loss); }
 .entries img { object-fit: contain; flex: none; }
 .entries .who { flex: 1; min-width: 0; }
 .entries .who b, .entries .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row + .small { margin: 10px 0 0; }

@@ -5,5 +5,11 @@
   "controlToken": "",
   "spotify": { "clientId": "", "pollMs": 5000 },
   "paragon2": { "url": "", "timeoutMs": 3000 },
-  "sprites": { "style": "home" }
+  "sprites": { "style": "home" },
+  "ranks": [
+    { "name": "Ace", "rating": 2000 },
+    { "name": "Veteran", "rating": 2500 },
+    { "name": "Expert", "rating": 2750 },
+    { "name": "Legend", "rating": 3000 }
+  ]
 }

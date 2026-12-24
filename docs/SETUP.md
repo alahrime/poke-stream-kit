@@ -3,7 +3,7 @@
 ## 1. Each machine (desktop + laptop)
 
 1. Install Node.js 20+ (LTS).
-2. `git clone <your repo>` and run `npm start`. On Windows you can double-click `start.bat`; on macOS/Linux run `./start.sh`.
+2. `git clone https://github.com/alahrime/poke-stream-kit` and run `npm start`. On Windows you can double-click `start.bat`; on macOS/Linux run `./start.sh`.
 3. Open http://127.0.0.1:7878/control/
 
 **What travels with git:** `config/config.json` (defaults) and `config/teams.json` (saved teams). Run `git pull` on the other machine and your teams are there.
@@ -38,6 +38,9 @@ Your phone controls the server over Wi-Fi, so the server must listen on your LAN
 { "host": "0.0.0.0", "controlToken": "pick-a-long-random-string", "allowedHosts": ["192.168.1.20:7878"] }
 ```
 (use your PC's LAN IP). On the phone, open `http://192.168.1.20:7878/control/` and enter the token once. The server refuses to start on the LAN without a 12+ character token.
+
+- **Your LAN IP can change.** Most routers hand out IPs by DHCP, so after a reboot your PC may get a new one (e.g. `192.168.1.23`). The control panel then gets `host not allowed` on the phone. Fix: give the PC a DHCP reservation (static IP) in your router's settings, or update `allowedHosts` to the new IP and restart.
+- Only actions need the token. Read-only pages such as `/events` and `/api/state` work on the LAN without it.
 
 ## Troubleshooting
 

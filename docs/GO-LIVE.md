@@ -1,0 +1,90 @@
+# Go-live checklist
+
+Follow this on your streaming PC before your first stream with the kit. Parts A and C take about 20 minutes once. Part D takes 2 minutes before every stream.
+
+## A. One-time setup (~15 min)
+
+1. **Install Node.js 20 or newer (the LTS version).** Download it from https://nodejs.org (Windows or macOS installer) and click through the installer. To check it worked, open a terminal (Windows: *PowerShell*; macOS: *Terminal*) and run:
+   ```bash
+   node --version
+   ```
+   It should print `v20` or higher.
+2. **Get the kit.**
+   ```bash
+   git clone https://github.com/alahrime/poke-stream-kit
+   ```
+   ```bash
+   cd poke-stream-kit
+   ```
+3. **Start the server.** No `npm install` is needed.
+   ```bash
+   npm start
+   ```
+   Or double-click `start.bat` (Windows), or run `./start.sh` (macOS/Linux). Keep this window open while you stream: closing it stops the overlays.
+4. **Open the control panel** in your browser: http://127.0.0.1:7878/control/
+5. **Add the overlays to OBS.** In OBS, click **+** under *Sources* → **Browser**. Set the URL and the width/height exactly as below. The control panel's "OBS browser sources" table lists the same URLs and has a **Copy** button for each.
+
+   | Source | URL | Width × Height |
+   |---|---|---|
+   | scene (all widgets, top-right) | `http://127.0.0.1:7878/overlay/scene` | 1920 × 1080 |
+   | background (type-themed backdrop) | `http://127.0.0.1:7878/overlay/background` | 1920 × 1080 |
+   | elo | `http://127.0.0.1:7878/overlay/elo` | 360 × 140 |
+   | record | `http://127.0.0.1:7878/overlay/record` | 300 × 160 |
+   | team | `http://127.0.0.1:7878/overlay/team` | 440 × 200 |
+   | analysis | `http://127.0.0.1:7878/overlay/analysis` | 440 × 420 |
+   | spotify | `http://127.0.0.1:7878/overlay/spotify` | 480 × 110 |
+
+   - **Simplest setup (and best on a laptop):** add only `scene`, plus `background` if you want it. `scene` already contains all the widgets. Use the separate sources only if you want to place each widget yourself.
+   - Put `background` at the bottom of the source list so it sits behind your game capture.
+6. **Leave "Custom CSS" empty** in each Browser source's properties. The overlays are already transparent.
+7. **Preview with demo data.** Add `?demo=1` to any overlay URL to see it filled in, for example http://127.0.0.1:7878/overlay/scene?demo=1 . The overlay names in the control panel table open their demo. Use the plain URL (no `?demo=1`) in OBS.
+
+## B. Optional extras
+
+- **Spotify "now playing":** see [SETUP.md §3](SETUP.md#3-spotify-once-per-machine).
+- **Control from your phone:** see [SETUP.md §4](SETUP.md#4-control-from-your-phone-optional).
+
+## C. Rehearsal (without going live)
+
+1. In OBS, turn on **Studio Mode**, or click **Start Recording** to record locally. Nothing goes to Twitch.
+2. In the control panel, press **Start stream** (at the top).
+3. Type your rating in **New rating** and press **Set**. The `elo` overlay updates.
+4. Pick a team: type a name in the search box (e.g. `galarian stun`) and pick from the list, three times. The `team` and `analysis` overlays update.
+5. Press **Win** and **Loss** a few times. Watch the `record` overlay. Keyboard shortcuts work when you're not typing in a box: **W** = Win, **L** = Loss, **E** = End set, **Ctrl+Z** (Cmd+Z on Mac) = Undo.
+6. Press **End set**, then **Undo**. The set should come back.
+7. Change the team to Pokémon of different types. The `background` and theme colours should change to match.
+8. Stop the recording and watch it back.
+
+## D. Pre-stream checklist (2 min, every stream)
+
+- [ ] Server window is open and running (`npm start`).
+- [ ] Control panel's dot next to "Stream Control" is **green** (connected).
+- [ ] **Start stream** pressed (the button now says **End stream**).
+- [ ] Current ELO entered.
+- [ ] Team set.
+- [ ] Record shows **0 - 0**.
+- [ ] Overlay sources are visible in OBS.
+
+## E. After the stream
+
+1. Press **End stream** in the control panel and confirm.
+2. Sync saved teams between PCs. Saved teams are in `config/teams.json`, which travels with git. On the PC where you saved teams:
+   ```bash
+   git add config/teams.json
+   ```
+   ```bash
+   git commit -m "Update saved teams"
+   ```
+   ```bash
+   git push
+   ```
+   On the other PC:
+   ```bash
+   git pull
+   ```
+
+## F. Troubleshooting
+
+- **A source is blank:** the server isn't running, or the URL has the wrong port. Start it (`npm start`) and check the URL uses `127.0.0.1:7878`. Right-click the source → *Refresh* if needed.
+- **Sprites show a Poké Ball outline:** the first sprite download failed because you were offline. It retries after a minute and, once downloaded, works offline.
+- **Anything else:** see [SETUP.md → Troubleshooting](SETUP.md#troubleshooting).

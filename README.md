@@ -18,6 +18,7 @@ npm start            # then open http://127.0.0.1:7878/control/
 
 No `npm install` is needed. It has zero dependencies and requires Node 20+.
 
+- First stream? Start here: **[docs/GO-LIVE.md](docs/GO-LIVE.md)**
 - Setup on a new machine, OBS, Spotify and phone control: **[docs/SETUP.md](docs/SETUP.md)**
 - paragon2 / Stream Deck / hotkeys: **[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)**
 - Growing the channel (Twitch features roadmap): **[docs/TWITCH-GROWTH.md](docs/TWITCH-GROWTH.md)**

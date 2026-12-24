@@ -24,7 +24,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
 - Next: connect paragon2 analysis (see Next work).
 
-## Battle spreadsheet — branch `feat/spreadsheet`
+## Battle spreadsheet (merged into `main`)
 - Design: `docs/superpowers/specs/2026-12-24-battle-spreadsheet-design.md`. One list, `battles` (up to 10,000); the tracker shows those from `logStart` on, so Clear log only moves that marker.
 - The CSV's `=IMAGE()` cells haven't been tried in real Google Sheets or Excel.
 

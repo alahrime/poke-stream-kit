@@ -110,3 +110,12 @@ test('views: state view omits the log; battles view is compact', () => {
   assert.equal(v.foesView[0].name, 'Squirtle');
   assert.deepEqual(buildBattles(s, dex), { battles: [{ id: 1, result: 'W', foes: [{ id: 7, name: 'Squirtle', shadow: false }] }] });
 });
+
+test('undo never frees a battle id for reuse, so an open editor cannot point at a different battle', () => {
+  const st = new Store({ state: initialState(), ctx });
+  st.apply({ op: 'record.win' });
+  const first = st.state.battles[0].id;
+  st.apply({ op: 'undo' });
+  st.apply({ op: 'record.loss' });
+  assert.notEqual(st.state.battles[0].id, first);
+});

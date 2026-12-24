@@ -15,6 +15,7 @@ async function api(path, body) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-control-token': getToken() },
     body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(8000),
   });
   if (res.status === 401) {
     const t = prompt('Control token (from data/config.local.json):');
@@ -24,7 +25,9 @@ async function api(path, body) {
   if (!res.ok) { toast(json.error ?? `Error ${res.status}`); throw new Error(json.error); }
   return json;
 }
-const op = (o) => api('/api/op', o).catch(() => {});
+// One at a time, in order: on a slow connection Win must not overtake the Pokémon picked just before it.
+let queue = Promise.resolve();
+const op = (o) => (queue = queue.then(() => api('/api/op', o)).catch(() => {}));
 
 let toastTimer;
 function toast(msg) {
@@ -62,6 +65,7 @@ const setTeam = (members, name = '') => op({ op: 'team.set', members, name });
 
 let battles = [], editing = null, logLimit = 20; // editing: id of the battle open in the opponent panel
 const editedBattle = () => battles.find((b) => b.id === editing);
+const numberOf = (b) => battles.indexOf(b) + 1; // position in the log; ids skip after an undo
 
 const picker = (ids, get, set) => makePicker({
   slots: $(ids[0]), search: $(ids[1]), results: $(ids[2]), size: () => SIZE[state.mode], get, set,
@@ -86,7 +90,7 @@ function renderTeams() {
   for (const b of [$('modeGbl'), $('modeShow6')]) { const on = b.dataset.mode === state.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   teamPicker.render(); foePicker.render();
   const b = editedBattle();
-  $('foesTitle').textContent = b ? `Editing battle ${b.id}` : 'Opponent';
+  $('foesTitle').textContent = b ? `Editing battle ${numberOf(b)}` : 'Opponent';
   $('foesHint').textContent = b ? 'Changes here update the log only, not the score.'
     : show6 ? 'Stays on screen until you press New match.' : 'Add who you face, then press Win or Loss to log the battle.';
   $('p-foes').classList.toggle('editing', !!b);
@@ -102,8 +106,8 @@ function renderLog() {
   $('log').replaceChildren(...(newest.length ? newest.map((b) => {
     const row = el('li', { className: `${b.result === 'W' ? 'w' : 'l'}${b.id === editing ? ' selected' : ''}` });
     const names = b.foes.map((m) => (m.shadow ? 'Shadow ' : '') + m.name).join(', ');
-    const btn = el('button', { className: 'ghost', title: names, ariaLabel: `Edit battle ${b.id}, ${b.result === 'W' ? 'win' : 'loss'}${names ? ` against ${names}` : ''}` },
-      el('b', { textContent: b.result }), el('span', { className: 'num', textContent: b.id }),
+    const btn = el('button', { className: 'ghost', title: names, ariaLabel: `Edit battle ${numberOf(b)}, ${b.result === 'W' ? 'win' : 'loss'}${names ? ` against ${names}` : ''}` },
+      el('b', { textContent: b.result }), el('span', { className: 'num', textContent: numberOf(b) }),
       ...(b.foes.length ? b.foes.map((m) => el('img', { src: `/sprite/${m.id}`, alt: '', width: 36, height: 36, className: m.shadow ? 'shadow' : '' })) : [el('span', { className: 'muted', textContent: 'Add Pokémon' })]));
     btn.onclick = () => edit(b.id === editing ? null : b.id);
     row.append(btn);

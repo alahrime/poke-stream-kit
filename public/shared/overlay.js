@@ -222,6 +222,22 @@ function demoData(count, format) {
   return d;
 }
 
+// Live updates over one connection shared by all overlays (live.js), or our own if that is unavailable.
+// Reconnects by itself; the last frame stays on screen meanwhile.
+function subscribe(topics, onData) {
+  const direct = () => {
+    const es = new EventSource('/events');
+    for (const t of topics) es.addEventListener(t, (e) => onData(t, e.data));
+  };
+  if (!globalThis.SharedWorker) return direct();
+  try {
+    const worker = new SharedWorker('/shared/live.js');
+    worker.onerror = direct;
+    worker.port.onmessage = (e) => onData(...e.data);
+    addEventListener('pagehide', () => worker.port.postMessage('bye'));
+  } catch { direct(); }
+}
+
 export function boot(names) {
   const params = new URLSearchParams(location.search);
   const root = document.getElementById('root');
@@ -236,8 +252,5 @@ export function boot(names) {
   addEventListener('resize', render);
   const demo = parseInt(params.get('demo'), 10);
   if (demo > 0) { Object.assign(data, demoData(demo, params.get('format'))); return render(); }
-  const es = new EventSource('/events'); // auto-reconnects; last frame stays on screen meanwhile
-  for (const topic of Object.keys(data)) {
-    es.addEventListener(topic, (e) => { data[topic] = JSON.parse(e.data); render(); });
-  }
+  subscribe(Object.keys(data), (topic, json) => { data[topic] = JSON.parse(json); render(); });
 }

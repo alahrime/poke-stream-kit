@@ -183,7 +183,7 @@ export class Store {
     let next;
     if (cmd?.op === 'undo') {
       if (!this.undoStack.length) throw new OpError('NOTHING_TO_UNDO', 'nothing to undo');
-      next = { ...this.undoStack.pop(), rev: prev.rev + 1 };
+      next = { ...this.undoStack.pop(), rev: prev.rev + 1, nextBattleId: prev.nextBattleId }; // ids are never reused
     } else {
       next = applyOp(prev, cmd, this.ctx);
       this.undoStack.push(prev);

@@ -5,12 +5,20 @@ export const el = (tag, props = {}, ...kids) => { const e = Object.assign(docume
 
 // get() -> [{ id, name, types, shadow }]; set(members) saves [{ id, shadow }]; size() -> slot count.
 export function makePicker({ slots, search, results, size, get, set, find }) {
-  let selected = 0, active = 0, hits = [], drawn = null;
-  const plain = () => get().map(({ id, shadow }) => ({ id, shadow }));
+  let selected = null; // a slot the user clicked; otherwise the next pick goes in the first empty slot
+  let pending = null; // our last change until the server has it, so quick picks build on each other
+  let active = 0, hits = [], drawn = null;
+  const plain = () => pending ?? get().map(({ id, shadow }) => ({ id, shadow }));
+  const target = (members) => Math.min(selected ?? members.length, members.length, size() - 1);
+  async function save(members) {
+    pending = members;
+    await set(members);
+    if (pending === members) pending = null;
+  }
 
   function render() {
     const members = get(), n = size();
-    const focus = Math.min(selected, members.length, n - 1); // next Pokémon always lands beside the others
+    const focus = target(members);
     const key = JSON.stringify([members.map((m) => [m.id, m.shadow]), n, focus]);
     if (key === drawn) return;
     drawn = key;
@@ -21,9 +29,9 @@ export function makePicker({ slots, search, results, size, get, set, find }) {
       slot.onkeydown = (e) => { if (e.target === slot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); slot.click(); } };
       if (!m) { slot.append(el('div', { className: 'empty', textContent: `Slot ${i + 1}` })); return slot; }
       const shadow = el('button', { className: `mini${m.shadow ? ' on' : ''}`, textContent: 'Shadow', title: 'Toggle shadow' });
-      shadow.onclick = (e) => { e.stopPropagation(); set(plain().map((x, j) => (j === i ? { ...x, shadow: !x.shadow } : x))); };
+      shadow.onclick = (e) => { e.stopPropagation(); save(plain().map((x, j) => (j === i ? { ...x, shadow: !x.shadow } : x))); };
       const rm = el('button', { className: 'mini ghost', textContent: '✕', title: 'Remove', ariaLabel: `Remove ${m.name}` });
-      rm.onclick = (e) => { e.stopPropagation(); selected = i; set(plain().filter((_, j) => j !== i)); };
+      rm.onclick = (e) => { e.stopPropagation(); selected = null; save(plain().filter((_, j) => j !== i)); };
       slot.append(
         el('img', { src: `/sprite/${m.id}`, alt: '', width: 64, height: 64 }),
         el('div', { className: 'name', textContent: m.name, title: m.name }),
@@ -35,12 +43,11 @@ export function makePicker({ slots, search, results, size, get, set, find }) {
 
   const close = () => { hits = []; results.replaceChildren(); };
   function pick(p) {
-    const members = plain();
-    const slot = Math.min(selected, members.length, size() - 1);
-    members[slot] = { id: p.i, shadow: false };
-    selected = Math.min(slot + 1, size() - 1);
+    const members = [...plain()];
+    members[target(members)] = { id: p.i, shadow: false };
+    selected = null;
     search.value = ''; close();
-    set(members);
+    save(members);
   }
 
   search.addEventListener('input', () => {
@@ -64,5 +71,5 @@ export function makePicker({ slots, search, results, size, get, set, find }) {
   });
   search.addEventListener('blur', () => setTimeout(close, 150));
 
-  return { render, reset() { selected = 0; drawn = null; search.value = ''; close(); } };
+  return { render, reset() { selected = null; pending = null; drawn = null; search.value = ''; close(); } };
 }

@@ -21,6 +21,7 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - Design: `docs/superpowers/specs/2026-12-24-team-and-battle-tracker-design.md`; plan beside it in `plans/`.
 - State: `mode`, `foes`, `bench` (the other format's team and opponent, swapped by `mode.set`), `battles`. The log has its own SSE topic. Layout maths is in `public/shared/fit.js`.
 - Checked in Chromium: 50 layouts (300×200 to 1920×1080, up to 250 teams), and a full walkthrough of both formats. Those scripts used Playwright and are not in the repo.
+- All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
 - Next piece to design: viewer boards (bans/picks by chat command or channel points). Then the ELO rank title and spreadsheet export.
 
 ## Not yet verified
@@ -49,4 +50,4 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 3. Pick off the deferred minors above.
 
 ## Resume checklist
-`git clone`, then `npm test` (expect 80 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.
+`git clone`, then `npm test` (expect 81 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.

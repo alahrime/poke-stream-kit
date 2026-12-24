@@ -14,10 +14,10 @@ export function loadJson(path, fallback) {
   }
 }
 
-export function saveJsonAtomic(path, data) {
+export function saveJsonAtomic(path, data, indent = 2) {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data, null, 2));
+  writeFileSync(tmp, JSON.stringify(data, null, indent));
   for (let i = 0; ; i++) {
     try { return renameSync(tmp, path); } catch (e) {
       if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code) || i >= 4) throw e;
@@ -33,7 +33,7 @@ export function debouncedSaver(path, ms = 150, retryMs = 2000) {
   const flush = () => {
     clearTimeout(timer); timer = null;
     if (pending === undefined) return;
-    try { saveJsonAtomic(path, pending); pending = undefined; } catch (e) {
+    try { saveJsonAtomic(path, pending, 0); pending = undefined; } catch (e) {
       console.error(`[persist] could not save ${path}: ${e.message} (retrying)`);
       timer = setTimeout(flush, retryMs);
     }

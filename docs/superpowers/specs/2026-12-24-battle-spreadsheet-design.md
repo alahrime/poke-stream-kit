@@ -1,6 +1,6 @@
 # Battle spreadsheet: design
 
-Status: draft, waiting for the streamer's approval.
+Status: approved by the streamer 2026-12-24.
 
 ## Why
 A table of every GO Battle League battle that fills itself in, with sprites, for looking back at battles and optionally showing on stream. (The purpose is the builder's reading; the streamer hasn't corrected it.)

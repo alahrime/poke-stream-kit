@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle spreadsheet</title>
+<link rel="stylesheet" href="/control/control.css">
+</head>
+<body>
+<header>
+  <h1><span id="conn" class="dot" title="connection"></span> Battle spreadsheet</h1>
+  <a class="button ghost" href="/control/">Control panel</a>
+</header>
+<main class="sheet">
+  <section class="panel">
+    <div class="filters">
+      <select id="league" aria-label="League"><option value="">All leagues</option><option value="great">Great League</option><option value="ultra">Ultra League</option><option value="master">Master League</option></select>
+      <select id="result" aria-label="Result"><option value="">Wins and losses</option><option value="W">Wins</option><option value="L">Losses</option></select>
+      <div class="search">
+        <input id="monSearch" type="search" placeholder="Any Pokémon, on either side" autocomplete="off" aria-label="Filter by Pokémon">
+        <ul id="monResults" class="results" role="listbox"></ul>
+      </div>
+      <button id="monClear" hidden></button>
+    </div>
+    <p id="totals" class="totals"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Date</th><th>League</th><th>My team</th><th>Opponent</th><th>Result</th><th>ELO</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <button id="more" hidden>Show more</button>
+      <a id="download" class="button" href="/api/history.csv" download>Download for Sheets or Excel</a>
+      <button id="deleteAll" class="ghost">Delete all</button>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/control/history.js"></script>
+</body>
+</html>

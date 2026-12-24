@@ -22,7 +22,11 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - State: `mode`, `foes`, `bench` (the other format's team and opponent, swapped by `mode.set`), `battles`. The log has its own SSE topic. Layout maths is in `public/shared/fit.js`.
 - Checked in Chromium: 50 layouts (300×200 to 1920×1080, up to 250 teams), and a full walkthrough of both formats. Those scripts used Playwright and are not in the repo.
 - All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
-- Next: spreadsheet export.
+- Next: connect paragon2 analysis (see Next work).
+
+## Battle spreadsheet — branch `feat/spreadsheet`
+- Design: `docs/superpowers/specs/2026-12-24-battle-spreadsheet-design.md`. One list, `battles` (up to 10,000); the tracker shows those from `logStart` on, so Clear log only moves that marker.
+- The CSV's `=IMAGE()` cells haven't been tried in real Google Sheets or Excel.
 
 ## ELO rank title (merged into `main`)
 - Design: `docs/superpowers/specs/2026-12-24-elo-rank-design.md`. Follows `elo.best` (season best), so it never drops in a season. Ranks are in `config/config.json`.
@@ -58,4 +62,4 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 3. Pick off the deferred minors above.
 
 ## Resume checklist
-`git clone`, then `npm test` (expect 94 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.
+`git clone`, then `npm test` (expect 102 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.

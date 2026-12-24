@@ -1,7 +1,7 @@
 // Boards: a header (e.g. BANS) over Pokémon that stay until the streamer removes them.
 // /overlay/boards shows every board that is switched on; ?id=2 shows only that one.
 import { fitBoards, GAP } from './fit.js';
-import { $, sprite, px } from './mons.js';
+import { $, sprite, px, reconcile } from './mons.js';
 
 const EDGE = 10;
 const ANIMATE_UP_TO = 30;
@@ -12,16 +12,6 @@ function tile(e, anim) {
   t.append(sprite(e, { anim }), $('div', 'name', e.name), $('div', 'by', e.by && `by ${e.by}`));
   t.onanimationend = () => t.classList.remove('pop');
   return t;
-}
-
-// Keeps existing elements so their GIFs do not restart when something else changes.
-function reconcile(parent, items, keyOf, make) {
-  const old = parent._kids ?? new Map();
-  parent._kids = new Map(items.map((it) => { const k = keyOf(it); return [k, old.get(k) ?? make(it)]; }));
-  const kids = [...parent._kids.values()], keep = new Set(kids);
-  for (const c of [...parent.children]) if (!keep.has(c)) c.remove();
-  kids.forEach((k, i) => { if (parent.children[i] !== k) parent.insertBefore(k, parent.children[i] ?? null); }); // others are not touched
-  return kids;
 }
 
 function showPage(el, i) {

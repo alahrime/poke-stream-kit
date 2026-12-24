@@ -33,8 +33,8 @@ test('team and opponent size limits follow the format', () => {
 test('win/loss in GBL logs the opponent and clears the slots in one step', () => {
   const s = run([{ op: 'foes.set', members: mons(7, 8, 9) }, { op: 'record.win' }, { op: 'record.loss' }]);
   assert.deepEqual(s.battles, [
-    { id: 1, result: 'W', foes: mons(7, 8, 9), at: 1000 },
-    { id: 2, result: 'L', foes: [], at: 1000 },
+    { id: 1, result: 'W', foes: mons(7, 8, 9), at: 1000, team: [], league: 'great', elo: null },
+    { id: 2, result: 'L', foes: [], at: 1000, team: [], league: 'great', elo: null },
   ]);
   assert.deepEqual(s.foes, []);
   assert.deepEqual([s.record.wins, s.record.losses], [1, 1]);
@@ -68,7 +68,7 @@ test('corrections change the log only', () => {
   assert.deepEqual([s.battles[0].result, s.battles[0].foes, s.record.wins], ['L', mons(9), 2]);
   assert.deepEqual(base.battles[0].foes, [], 'previous state is not mutated');
   assert.deepEqual(run([{ op: 'battle.remove', id: 1 }], s).battles.map((b) => b.id), [2]);
-  assert.equal(run([{ op: 'battles.clear' }], s).battles.length, 0);
+  assert.equal(buildBattles(run([{ op: 'battles.clear' }], s), new Map()).battles.length, 0);
   for (const bad of [{ op: 'battle.update', id: 99, foes: [] }, { op: 'battle.remove', id: 99 }, { op: 'battle.update', id: 1, result: 'X' }, { op: 'battle.update', id: 1, foes: mons(1, 2, 3, 4) }]) {
     assert.throws(() => run([bad], s), { code: 'INVALID' });
   }
@@ -76,7 +76,7 @@ test('corrections change the log only', () => {
 
 test('ids stay unique after clearing; ending a set or stream keeps the log', () => {
   const s = run([{ op: 'record.win' }, { op: 'battles.clear' }, { op: 'record.win' }, { op: 'record.endSet' }, { op: 'session.end' }]);
-  assert.deepEqual(s.battles.map((b) => b.id), [2]);
+  assert.deepEqual(buildBattles(s, new Map()).battles.map((b) => b.id), [2]);
 });
 
 test('unrelated ops keep the battles array identity (no re-broadcast)', () => {
@@ -84,12 +84,12 @@ test('unrelated ops keep the battles array identity (no re-broadcast)', () => {
   assert.equal(run([{ op: 'elo.set', value: 2000 }], s).battles, s.battles);
 });
 
-test('log keeps the newest 1000', () => {
+test('tracker shows the newest 1000', () => {
   const s = migrate({ battles: Array.from({ length: 1200 }, (_, i) => ({ id: i + 1, result: 'W', foes: [], at: 1 })) });
-  assert.equal(s.battles.length, 1000);
+  assert.equal(buildBattles(s, new Map()).battles.length, 1000);
   const n = run([{ op: 'record.win' }], s);
-  assert.equal(n.battles.length, 1000);
-  assert.equal(n.battles.at(-1).id, 1201);
+  const shown = buildBattles(n, new Map()).battles;
+  assert.deepEqual([shown.length, shown[0].id, shown.at(-1).id], [1000, 202, 1201]);
 });
 
 test('migrate: old files become GBL; new fields round-trip; garbage dropped', () => {
@@ -108,7 +108,7 @@ test('views: state view omits the log; battles view is compact', () => {
   const v = buildView(s, dex);
   assert.equal(v.battles, undefined); assert.equal(v.bench, undefined);
   assert.equal(v.foesView[0].name, 'Squirtle');
-  assert.deepEqual(buildBattles(s, dex), { battles: [{ id: 1, result: 'W', foes: [{ id: 7, name: 'Squirtle', shadow: false }] }] });
+  assert.deepEqual(buildBattles(s, dex), { battles: [{ id: 1, n: 1, result: 'W', foes: [{ id: 7, name: 'Squirtle', shadow: false }] }] });
 });
 
 test('undo never frees a battle id for reuse, so an open editor cannot point at a different battle', () => {

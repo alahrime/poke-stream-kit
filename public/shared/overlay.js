@@ -1,10 +1,10 @@
 // Overlay runtime: one SSE connection per page, widgets render slices of the view.
-// Query params: ?demo=1 (fake data, no server), ?theme=0 (ignore type theme).
+// Query params: ?demo=1 (sample data), ?theme=0 (ignore type theme).
 import { TYPE_COLORS } from './theme.js';
+import { $, typeChip, monTile, layoutMons, restart } from './mons.js';
+import { battlesWidget } from './battles.js';
 
-const $ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const bump = (el) => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
-const typeChip = (t) => { const c = $('span', 'type', t); c.style.background = TYPE_COLORS[t] ?? '#666'; return c; };
+const bump = (el) => restart(el, 'bump');
 
 const LEAGUE_LABEL = { great: 'GREAT', ultra: 'ULTRA', master: 'MASTER' };
 // Battle rating 0-1000 (500 = even): red -> amber -> green.
@@ -55,28 +55,34 @@ const widgets = {
     },
   },
 
+  // Your own team only (3 or 6). Alone it fits the OBS source; in the scene it keeps the column width.
   team: {
     mount(root) {
       const card = $('div', 'card team');
+      card.append($('div', 'mons'));
+      card.hidden = true;
       root.append(card);
       return card;
     },
     update(card, { state }) {
       if (!state) return;
-      const key = state.teamHash;
-      if (card.dataset.key === key) return;
-      card.dataset.key = key;
-      card.hidden = !state.team.view.length;
-      card.replaceChildren(...state.team.view.map((m) => {
-        const slot = $('div', `mon${m.shadow ? ' shadow' : ''}`);
-        const img = $('img'); img.src = m.sprite; img.alt = m.name;
-        const types = $('div', 'types'); types.append(...m.types.map(typeChip));
-        slot.append(img, $('div', 'name', (m.shadow ? 'Shadow ' : '') + m.name), types);
-        return slot;
-      }));
-      bump(card);
+      const mons = state.team.view, grid = card.firstChild;
+      const key = `${state.mode}|${state.teamHash}`;
+      card.hidden = !mons.length;
+      if (!mons.length) { card.dataset.key = key; return grid.replaceChildren(); }
+      if (card.dataset.key !== key) {
+        card.dataset.key = key;
+        grid.replaceChildren(...mons.map(monTile));
+        restart(grid, 'pop');
+      }
+      const inScene = document.body.classList.contains('scene');
+      layoutMons(grid, mons.length, inScene
+        ? { w: 396, h: 9999, cols: Math.min(3, mons.length), max: 94 }
+        : { w: innerWidth - 44, h: innerHeight - 44 }); // 10px page + 12px card padding on each side
     },
   },
+
+  battles: battlesWidget,
 
   analysis: {
     mount(root) {
@@ -178,8 +184,11 @@ const DEMO = {
     theme: { vars: { '--accent': TYPE_COLORS.water, '--accent-2': TYPE_COLORS.steel } },
     weaknesses: [{ type: 'ground' }],
     league: 'great',
+    mode: 'gbl',
+    foesView: [],
   },
   spotify: { status: 'playing', at: Date.now(), track: { title: 'Victory Road (Lo-fi)', artists: 'Stream Beats', progressMs: 42000, durationMs: 180000, art: null } },
+  battles: { battles: [] },
   analysis: {
     teamHash: 'demo', league: 'great', source: 'paragon2', notes: 'Lead Stunfisk; save Medicham for Azumarill.', winRate: 0.58,
     weaknesses: [{ type: 'fighting', severity: 2 }, { type: 'ground', severity: 1 }],
@@ -199,20 +208,49 @@ const DEMO = {
   },
 };
 
+// ?demo=100 fills the battle log with 100 teams; ?demo=1&format=show6 shows a 6 + 6 match.
+const DEMO_POOL = [[10180, 'Galarian Stunfisk', 'ground steel'], [184, 'Azumarill', 'water fairy'], [308, 'Medicham', 'fighting psychic'], [108, 'Lickitung', 'normal'], [260, 'Swampert', 'water ground'], [379, 'Registeel', 'steel'], [411, 'Bastiodon', 'rock steel'], [227, 'Skarmory', 'steel flying'], [195, 'Quagsire', 'water ground'], [3, 'Venusaur', 'grass poison'], [130, 'Gyarados', 'water flying'], [94, 'Gengar', 'ghost poison']];
+function demoData(count, format) {
+  const mon = (i) => { const [id, name, types] = DEMO_POOL[i % DEMO_POOL.length]; return { id, name, types: types.split(' '), shadow: i % 5 === 4 }; };
+  const three = (i) => [mon(i), mon(i * 5 + 1), mon(i * 7 + 2)];
+  const d = { ...DEMO, state: { ...DEMO.state }, battles: { battles: Array.from({ length: Math.min(count, 1000) }, (_, i) => ({ id: i + 1, result: i % 3 ? 'W' : 'L', foes: three(i) })) } };
+  if (format === 'show6') {
+    const six = (from) => Array.from({ length: 6 }, (_, i) => mon(from + i));
+    d.analysis = null; // paragon2 covers teams of 3 only
+    Object.assign(d.state, { mode: 'show6', team: { view: six(0) }, foesView: six(6) });
+  }
+  return d;
+}
+
+// Live updates over one connection shared by all overlays (live.js), or our own if that is unavailable.
+// Reconnects by itself; the last frame stays on screen meanwhile.
+function subscribe(topics, onData) {
+  const direct = () => {
+    const es = new EventSource('/events');
+    for (const t of topics) es.addEventListener(t, (e) => onData(t, e.data));
+  };
+  if (!globalThis.SharedWorker) return direct();
+  try {
+    const worker = new SharedWorker('/shared/live.js');
+    worker.onerror = direct;
+    worker.port.onmessage = (e) => onData(...e.data);
+    addEventListener('pagehide', () => worker.port.postMessage('bye'));
+  } catch { direct(); }
+}
+
 export function boot(names) {
   const params = new URLSearchParams(location.search);
   const root = document.getElementById('root');
   const mounted = names.map((n) => [widgets[n], widgets[n].mount(root)]);
-  const data = { state: null, spotify: null, analysis: null };
+  const data = { state: null, battles: null, spotify: null, analysis: null };
   const render = () => {
     if (data.state?.theme && params.get('theme') !== '0') {
       for (const [k, v] of Object.entries(data.state.theme.vars)) document.documentElement.style.setProperty(k, v);
     }
     for (const [w, el] of mounted) w.update(el, data);
   };
-  if (params.get('demo') === '1') { Object.assign(data, DEMO); return render(); }
-  const es = new EventSource('/events'); // auto-reconnects; last frame stays on screen meanwhile
-  for (const topic of Object.keys(data)) {
-    es.addEventListener(topic, (e) => { data[topic] = JSON.parse(e.data); render(); });
-  }
+  addEventListener('resize', render);
+  const demo = parseInt(params.get('demo'), 10);
+  if (demo > 0) { Object.assign(data, demoData(demo, params.get('format'))); return render(); }
+  subscribe(Object.keys(data), (topic, json) => { data[topic] = JSON.parse(json); render(); });
 }

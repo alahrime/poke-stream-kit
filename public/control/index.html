@@ -27,17 +27,28 @@
     <ol id="history" class="history"></ol>
   </section>
 
-  <section class="panel" id="p-elo">
-    <h2>ELO</h2>
-    <div class="elo-now"><span id="eloNow">—</span> <span id="eloDelta" class="delta"></span></div>
-    <form id="eloForm" class="row">
-      <input id="eloInput" type="number" inputmode="numeric" min="0" max="9999" placeholder="New rating" required>
-      <button>Set</button>
-    </form>
+  <section class="panel" id="p-foes">
+    <h2><span id="foesTitle">Opponent</span></h2>
+    <p id="foesHint" class="muted small"></p>
+    <div class="slots" id="foeSlots"></div>
+    <div class="search">
+      <input id="foeSearch" type="search" placeholder="Search opponent's Pokémon…" autocomplete="off" aria-label="Search opponent's Pokémon">
+      <ul id="foeResults" class="results" role="listbox"></ul>
+    </div>
+    <div class="row" id="editRow" hidden>
+      <button id="editResult"></button>
+      <button id="editRemove" class="ghost">Remove battle</button>
+      <button id="editDone" class="primary">Done</button>
+    </div>
+    <div class="row" id="matchRow" hidden><button id="newMatch">New match</button></div>
   </section>
 
   <section class="panel" id="p-team">
-    <h2>Active team</h2>
+    <h2>Your team</h2>
+    <div class="segmented" role="group" aria-label="Format">
+      <button id="modeGbl" data-mode="gbl">GO Battle League</button>
+      <button id="modeShow6" data-mode="show6">Show 6</button>
+    </div>
     <div class="row">
       <select id="league" aria-label="League for paragon2 analysis">
         <option value="great">Great League</option>
@@ -58,6 +69,24 @@
     <form id="presetForm" class="row">
       <input id="presetName" placeholder="Save current team as…" maxlength="40" required>
       <button>Save</button>
+    </form>
+  </section>
+
+  <section class="panel" id="p-log">
+    <h2>Battle log <small id="logCount"></small></h2>
+    <ol id="log" class="log"></ol>
+    <div class="row">
+      <button id="logMore" class="ghost" hidden>Show older</button>
+      <button id="logClear" class="ghost">Clear log</button>
+    </div>
+  </section>
+
+  <section class="panel" id="p-elo">
+    <h2>ELO</h2>
+    <div class="elo-now"><span id="eloNow">—</span> <span id="eloDelta" class="delta"></span></div>
+    <form id="eloForm" class="row">
+      <input id="eloInput" type="number" inputmode="numeric" min="0" max="9999" placeholder="New rating" required>
+      <button>Set</button>
     </form>
   </section>
 

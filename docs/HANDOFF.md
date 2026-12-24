@@ -17,6 +17,13 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 - 58/58 tests pass. Playwright: the demo overlay and the control panel league picker show 0 console errors and no horizontal scroll at phone width.
 - Contract: `docs/INTEGRATIONS.md` § paragon2.
 
+## Team viewer and battle tracker — branch `feat/battle-tracker`
+- Design: `docs/superpowers/specs/2026-12-24-team-and-battle-tracker-design.md`; plan beside it in `plans/`.
+- State: `mode`, `foes`, `bench` (the other format's team and opponent, swapped by `mode.set`), `battles`. The log has its own SSE topic. Layout maths is in `public/shared/fit.js`.
+- Checked in Chromium: 50 layouts (300×200 to 1920×1080, up to 250 teams), and a full walkthrough of both formats. Those scripts used Playwright and are not in the repo.
+- All overlays share one live connection through a SharedWorker (`public/shared/live.js`), because browsers allow 6 connections per host. A new SSE topic must be added to its `TOPICS`.
+- Next piece to design: viewer boards (bans/picks by chat command or channel points). Then the ELO rank title and spreadsheet export.
+
 ## Not yet verified
 - A real Spotify OAuth login, which needs the user's Spotify developer app (see docs/SETUP.md §3).
 - OBS itself. Overlays were checked in Chromium only.
@@ -43,4 +50,4 @@ v1 is complete and merged into `main` (fast-forward from `feat/v1`).
 3. Pick off the deferred minors above.
 
 ## Resume checklist
-`git clone`, then `npm test` (expect 58 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.
+`git clone`, then `npm test` (expect 81 passing), then `npm start`, then open http://127.0.0.1:7878/control/. Before a first stream, walk through `docs/GO-LIVE.md`.

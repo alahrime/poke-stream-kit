@@ -30,7 +30,8 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
    | background (type-themed backdrop) | `http://127.0.0.1:7878/overlay/background` | 1920 × 1080 |
    | elo | `http://127.0.0.1:7878/overlay/elo` | 360 × 140 |
    | record | `http://127.0.0.1:7878/overlay/record` | 300 × 160 |
-   | team | `http://127.0.0.1:7878/overlay/team` | 440 × 200 |
+   | team | `http://127.0.0.1:7878/overlay/team` | 440 × 200 (440 × 340 for Show 6) |
+   | battles (opponents; both teams in Show 6) | `http://127.0.0.1:7878/overlay/battles` | 640 × 1080, or any size you like |
    | analysis | `http://127.0.0.1:7878/overlay/analysis` | 440 × 420 |
    | spotify | `http://127.0.0.1:7878/overlay/spotify` | 480 × 110 |
 
@@ -52,6 +53,10 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
 4. Pick a team: type a name in the search box (e.g. `galarian stun`) and pick from the list, three times. The `team` and `analysis` overlays update.
 5. Press **Win** and **Loss** a few times. Watch the `record` overlay. Keyboard shortcuts work when you're not typing in a box: **W** = Win, **L** = Loss, **E** = End set, **Ctrl+Z** (Cmd+Z on Mac) = Undo.
 6. Press **End set**, then **Undo**. The set should come back.
+   - **Battle tracker:** add Pokémon under **Opponent**, then press **Win** or **Loss**. The team moves into the `battles` overlay with a green or red edge. Only want the score? Skip the opponent and that battle isn't drawn.
+   - Click a battle in **Battle log** to fix it. That changes the log, not the score.
+   - Switch to **Show 6** and add 6 to each side. The `team` overlay shows yours and `battles` shows both.
+   - To see a full tracker, open http://127.0.0.1:7878/overlay/battles?demo=100 (add `&format=show6` for the 6 + 6 view).
 7. Change the team to Pokémon of different types. The `background` and theme colours should change to match.
 8. Stop the recording and watch it back.
 
@@ -61,7 +66,7 @@ Follow this on your streaming PC before your first stream with the kit. Parts A 
 - [ ] Control panel's dot next to "Stream Control" is **green** (connected).
 - [ ] **Start stream** pressed (the button now says **End stream**).
 - [ ] Current ELO entered.
-- [ ] Team set.
+- [ ] Format (GO Battle League or Show 6) and team set.
 - [ ] Record shows **0 - 0**.
 - [ ] Overlay sources are visible in OBS.
 

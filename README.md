@@ -6,7 +6,8 @@ OBS overlays for Pokémon GO PvP streams, driven from a control panel you can op
 |---|---|
 | `elo` | Current rating + "+37 today" since you pressed **Start stream** |
 | `record` | Current set as `x - y` (GBL set = 5 battles), pips, sets won today |
-| `team` | 3 sprites of your active party (search by name, form or dex #; Shadow toggle; saved teams) |
+| `team` | Your 3 (GO Battle League) or 6 (Show 6), animated; search by name, form or dex #; Shadow toggle; saved teams |
+| `battles` | Every opponent you've faced with win/loss, shrinking then scrolling to fit any size; both teams in Show 6 |
 | `analysis` | Types that hit 2+ of your team super-effectively (built-in GO type chart, or paragon2) |
 | `spotify` | Now playing (art, title, artist, progress) |
 | `background` | Full-screen backdrop that recolours to your team's types |

@@ -3,6 +3,8 @@ export const VERSION = 1;
 const SET_SIZE = 5;
 const UNDO_LIMIT = 30;
 export const LEAGUES = ['great', 'ultra', 'master'];
+export const FORMATS = { gbl: 3, show6: 6 }; // format -> team size
+const MAX_BATTLES = 1000;
 
 export class OpError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -18,17 +20,34 @@ export function initialState() {
     record: { wins: 0, losses: 0, history: [] },
     team: { name: '', members: [] },
     league: 'great',
+    mode: 'gbl',
+    foes: [], // opponent being entered now
+    bench: { team: { name: '', members: [] }, foes: [] }, // the other format's team and opponent
+    battles: [], // GBL log, oldest first; never mutated in place so identity shows change
+    nextBattleId: 1,
   };
 }
 
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
+const cleanMembers = (list, max) => (Array.isArray(list) ? list : [])
+  .filter((m) => isInt(m?.id, 1, 99999)).slice(0, max).map((m) => ({ id: m.id, shadow: m.shadow === true }));
+const cleanTeam = (t, max) => ({ name: typeof t.name === 'string' ? t.name.slice(0, 40) : '', members: cleanMembers(t.members, max) });
+
 // Accepts anything read from disk; returns a valid current-version state.
 export function migrate(raw) {
   const base = initialState();
   const r = obj(raw);
-  const elo = obj(r.elo), ses = obj(r.session), rec = obj(r.record), team = obj(r.team);
+  const elo = obj(r.elo), ses = obj(r.session), rec = obj(r.record), bench = obj(r.bench);
+  const mode = Object.hasOwn(FORMATS, r.mode) ? r.mode : base.mode;
+  const benchSize = FORMATS[mode === 'gbl' ? 'show6' : 'gbl'];
+  const seen = new Set();
+  const battles = (Array.isArray(r.battles) ? r.battles : [])
+    .filter((b) => isInt(b?.id, 1, Number.MAX_SAFE_INTEGER) && (b.result === 'W' || b.result === 'L') && !seen.has(b.id) && seen.add(b.id))
+    .slice(-MAX_BATTLES)
+    .map((b) => ({ id: b.id, result: b.result, foes: cleanMembers(b.foes, FORMATS.gbl), at: Number.isFinite(b.at) ? b.at : null }));
+  const lastId = battles.reduce((m, b) => Math.max(m, b.id), 0);
   const s = {
     version: VERSION,
     rev: isInt(r.rev, 0, Number.MAX_SAFE_INTEGER) ? r.rev : 0,
@@ -45,13 +64,13 @@ export function migrate(raw) {
         ? rec.history.filter((h) => isInt(h?.wins, 0, SET_SIZE) && isInt(h?.losses, 0, SET_SIZE)).slice(-200)
         : [],
     },
-    team: {
-      name: typeof team.name === 'string' ? team.name.slice(0, 40) : '',
-      members: Array.isArray(team.members)
-        ? team.members.filter((m) => isInt(m?.id, 1, 99999)).slice(0, 3).map((m) => ({ id: m.id, shadow: m.shadow === true }))
-        : [],
-    },
+    team: cleanTeam(obj(r.team), FORMATS[mode]),
     league: LEAGUES.includes(r.league) ? r.league : base.league,
+    mode,
+    foes: cleanMembers(r.foes, FORMATS[mode]),
+    bench: { team: cleanTeam(obj(bench.team), benchSize), foes: cleanMembers(bench.foes, benchSize) },
+    battles,
+    nextBattleId: isInt(r.nextBattleId, lastId + 1, Number.MAX_SAFE_INTEGER) ? r.nextBattleId : lastId + 1,
   };
   if (s.record.wins + s.record.losses > SET_SIZE) s.record = { ...base.record, history: s.record.history };
   return s;
@@ -61,8 +80,8 @@ export function teamHash(members) {
   return members.map((m) => `${m.id}${m.shadow ? 's' : ''}`).join('.');
 }
 
-export function parseMembers(members, ctx) {
-  if (!Array.isArray(members) || members.length > 3) throw invalid('team must have 0-3 members');
+export function parseMembers(members, ctx, max = FORMATS.gbl) {
+  if (!Array.isArray(members) || members.length > max) throw invalid(`team must have 0-${max} members`);
   return members.map((m) => {
     if (!isInt(m?.id, 1, 99999) || !ctx.hasPokemon(m.id)) throw invalid(`unknown pokemon id ${m?.id}`);
     return { id: m.id, shadow: m.shadow === true };
@@ -71,7 +90,9 @@ export function parseMembers(members, ctx) {
 
 // Pure: returns a new state or throws OpError. `undo` is handled by Store.
 export function applyOp(state, cmd, ctx) {
-  const s = structuredClone(state);
+  const { battles, ...rest } = state;
+  const s = { ...structuredClone(rest), battles };
+  const size = FORMATS[s.mode];
   const rec = s.record;
   switch (cmd?.op) {
     case 'elo.set':
@@ -88,6 +109,11 @@ export function applyOp(state, cmd, ctx) {
     case 'record.loss':
       if (rec.wins + rec.losses >= SET_SIZE) throw new OpError('SET_FULL', 'set is complete — end the set first');
       if (cmd.op === 'record.win') rec.wins++; else rec.losses++;
+      if (s.mode === 'gbl') {
+        const battle = { id: s.nextBattleId++, result: cmd.op === 'record.win' ? 'W' : 'L', foes: s.foes, at: ctx.now() };
+        s.battles = [...battles, battle].slice(-MAX_BATTLES);
+        s.foes = [];
+      }
       break;
     case 'record.set':
       if (!isInt(cmd.wins, 0, SET_SIZE) || !isInt(cmd.losses, 0, SET_SIZE) || cmd.wins + cmd.losses > SET_SIZE) {
@@ -102,8 +128,37 @@ export function applyOp(state, cmd, ctx) {
     case 'record.clearHistory':
       rec.history = [];
       break;
+    case 'mode.set':
+      if (!Object.hasOwn(FORMATS, cmd.mode)) throw invalid(`mode must be one of ${Object.keys(FORMATS).join(', ')}`);
+      if (cmd.mode !== s.mode) {
+        const { team, foes } = s.bench;
+        s.bench = { team: s.team, foes: s.foes };
+        Object.assign(s, { mode: cmd.mode, team, foes });
+      }
+      break;
+    case 'foes.set':
+      s.foes = parseMembers(cmd.members, ctx, size);
+      break;
+    case 'battle.update': {
+      if (!battles.some((b) => b.id === cmd.id)) throw invalid('that battle is no longer in the log');
+      const patch = {};
+      if (cmd.foes !== undefined) patch.foes = parseMembers(cmd.foes, ctx, FORMATS.gbl);
+      if (cmd.result !== undefined) {
+        if (cmd.result !== 'W' && cmd.result !== 'L') throw invalid('result must be W or L');
+        patch.result = cmd.result;
+      }
+      s.battles = battles.map((b) => (b.id === cmd.id ? { ...b, ...patch } : b));
+      break;
+    }
+    case 'battle.remove':
+      if (!battles.some((b) => b.id === cmd.id)) throw invalid('that battle is no longer in the log');
+      s.battles = battles.filter((b) => b.id !== cmd.id);
+      break;
+    case 'battles.clear':
+      s.battles = [];
+      break;
     case 'team.set':
-      s.team.members = parseMembers(cmd.members, ctx);
+      s.team.members = parseMembers(cmd.members, ctx, size);
       s.team.name = typeof cmd.name === 'string' ? cmd.name.slice(0, 40) : '';
       break;
     case 'league.set':
@@ -128,7 +183,7 @@ export class Store {
     let next;
     if (cmd?.op === 'undo') {
       if (!this.undoStack.length) throw new OpError('NOTHING_TO_UNDO', 'nothing to undo');
-      next = { ...this.undoStack.pop(), rev: prev.rev + 1 };
+      next = { ...this.undoStack.pop(), rev: prev.rev + 1, nextBattleId: prev.nextBattleId }; // ids are never reused
     } else {
       next = applyOp(prev, cmd, this.ctx);
       this.undoStack.push(prev);

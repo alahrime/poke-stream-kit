@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/server/index.js",
     "test": "node --test",
-    "build:dex": "node scripts/build-dex.mjs"
+    "build:dex": "node scripts/build-dex.mjs",
+    "build:paragon2": "node scripts/build-paragon2.mjs"
   }
 }

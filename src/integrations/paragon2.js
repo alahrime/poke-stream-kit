@@ -1,4 +1,4 @@
-// paragon2 bridge. Contract (see docs/INTEGRATIONS.md):
+// paragon2 bridge. Uses the bundled engine (paragon2-local.js) unless paragon2.url is set. Contract (see docs/INTEGRATIONS.md):
 //   outbound  POST <paragon2.url>  { teamHash, league, members:[{id,name,slug,types,shadow}] }
 //   inbound   reply body and/or later POST /api/analysis
 //             { teamHash, league?, weaknesses?, notes?, threats?, matrix?, winRate? }
@@ -12,8 +12,8 @@ const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >=
 const str = (v, max) => typeof v === 'string' && v.length >= 1 && v.length <= max;
 
 export class Paragon2 {
-  constructor({ cfg, publish, fetchImpl = fetch, resolveSlug = () => null }) {
-    Object.assign(this, { cfg, publish, fetch: fetchImpl, resolveSlug, teamHash: null, league: null, size: 0, current: null });
+  constructor({ cfg, publish, fetchImpl = fetch, resolveSlug = () => null, engine = null }) {
+    Object.assign(this, { engine, cfg, publish, fetch: fetchImpl, resolveSlug, teamHash: null, league: null, size: 0, current: null });
   }
 
   // { name, slug?, shadow? } -> { name, shadow, id? } (id = PokeAPI id, for /sprite/:id)
@@ -76,7 +76,13 @@ export class Paragon2 {
     Object.assign(this, { teamHash, league, size: members.length, current: null });
     this.publish(null);
     const { url, timeoutMs = 3000 } = this.cfg.paragon2 ?? {};
-    if (!url || !members.length) return;
+    if (!members.length) return;
+    if (!url) {
+      if (members.length !== 3) return;
+      const a = await this.engine?.ask({ teamHash, league, members: members.map(({ slug, shadow }) => ({ slug, shadow })) });
+      if (a) this.accept(a); // dropped if the team or league moved on
+      return;
+    }
     try {
       let timer;
       const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), timeoutMs); });

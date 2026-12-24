@@ -14,6 +14,7 @@ import { Sprites } from './sprites.js';
 import { checkRequest, checkHotkey, validateConfig } from './security.js';
 import { Spotify } from '../integrations/spotify.js';
 import { Paragon2 } from '../integrations/paragon2.js';
+import { LocalEngine } from '../integrations/paragon2-local.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
@@ -39,7 +40,8 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
   const secrets = loadJson(secretsPath, {});
 
   const slugs = new Map(dexList.map((p) => [p.n, p.i]));
-  const paragon2 = new Paragon2({ cfg, publish: (a) => bus.publish('analysis', a), fetchImpl, resolveSlug: (s) => slugs.get(s) ?? null });
+  const engine = !cfg.paragon2?.url && cfg.paragon2?.builtin !== false ? new LocalEngine() : null;
+  const paragon2 = new Paragon2({ cfg, engine, publish: (a) => bus.publish('analysis', a), fetchImpl, resolveSlug: (s) => slugs.get(s) ?? null });
   // paragon2 analyses teams of 3, so Show 6 only clears its last answer.
   const askParagon2 = (v) => (v.mode === 'gbl' ? paragon2.onTeamChange(v.teamHash, v.team.view, v.league) : paragon2.onTeamChange(null, [], v.league));
   const store = new Store({
@@ -120,7 +122,7 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
       }
       if (p === '/history') return serveFile(res, join(PUBLIC, 'control'), 'history.html');
       if (p === '/api/teams') return send(res, 200, teams());
-      if (p === '/api/info') return send(res, 200, { port: cfg.port, tokenRequired: !!cfg.controlToken, spotifyConfigured: !!cfg.spotify?.clientId, paragon2: !!cfg.paragon2?.url });
+      if (p === '/api/info') return send(res, 200, { port: cfg.port, tokenRequired: !!cfg.controlToken, spotifyConfigured: !!cfg.spotify?.clientId, paragon2: !!(cfg.paragon2?.url || engine) });
       if (p === '/api/hotkey') {
         const d = checkHotkey(url.searchParams.get('token'), cfg);
         if (d) return send(res, d.status, { error: d.msg });
@@ -183,6 +185,6 @@ export async function createApp({ configDir = join(ROOT, 'config'), dataDir = jo
   const server = http.createServer((req, res) => route(req, res).catch((e) => { console.error(e); if (!res.headersSent) send(res, 500, { error: 'internal' }); }));
   await new Promise((ok) => server.listen(cfg.port, cfg.host, ok));
 
-  const close = () => new Promise((ok) => { spotify.stop(); saveState.flush(); bus.close(); server.close(() => ok()); server.closeAllConnections?.(); });
+  const close = () => new Promise((ok) => { engine?.close(); spotify.stop(); saveState.flush(); bus.close(); server.close(() => ok()); server.closeAllConnections?.(); });
   return { server, cfg, store, bus, close };
 }

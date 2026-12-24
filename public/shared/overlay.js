@@ -113,8 +113,9 @@ const widgets = {
       card.querySelector('.label').textContent = `${LEAGUE_LABEL[league] ?? league.toUpperCase()} · TEAM WEAK TO`;
       card.querySelector('.chips').replaceChildren(...(list.length ? list.map((w) => typeChip(w.type)) : [$('span', 'muted', 'No shared weaknesses')]));
       card.querySelector('.sim').textContent = ext?.winRate != null ? `Sim win rate ${Math.round(ext.winRate * 100)}%` : '';
-      const threats = ext?.threats ?? [];
-      card.querySelector('.threats').replaceChildren(...(threats.length ? [$('div', 'label', 'TOP THREATS')] : []), ...threats.slice(0, 5).map((t) => {
+      const mx = ext?.matrix;
+      const threats = mx ? [] : ext?.threats ?? []; // the table names the same Pokémon
+      card.querySelector('.threats').replaceChildren(...(threats.length || mx ? [$('div', 'label', mx ? 'TOP THREATS · 1 SHIELD EACH' : 'TOP THREATS')] : []), ...threats.slice(0, 5).map((t) => {
         const row = $('div', 'threat');
         row.append(monIcon(t), $('span', 'name', (t.shadow ? 'Shadow ' : '') + t.name));
         if (t.beatShare != null) row.append($('span', 'stat', `beats ${Math.round(t.beatShare * 100)}%`));
@@ -122,17 +123,17 @@ const widgets = {
         return row;
       }));
       const table = card.querySelector('.matrix');
-      const mx = ext?.matrix;
       table.hidden = !mx;
-      if (!mx) return table.replaceChildren();
-      const head = $('tr');
-      head.append($('th', 'muted', '1-1'), ...mx.foes.map((f) => { const th = $('th'); th.append(monIcon(f)); th.title = f.name; return th; }));
-      table.replaceChildren(head, ...mx.ratings.map((row, i) => {
-        const tr = $('tr'), th = $('th'), me = state.team.view[i];
-        if (me) th.append(monIcon(me));
-        tr.append(th, ...row.map((c) => { const td = $('td'); td.append(ratingChip(c[1])); return td; }));
-        return tr;
-      }));
+      if (mx) {
+        const head = $('tr');
+        head.append($('th'), ...state.team.view.map((me) => { const th = $('th'); th.append(monIcon(me)); return th; }));
+        table.replaceChildren(head, ...mx.foes.slice(0, 5).map((f, j) => {
+          const tr = $('tr'), th = $('th', 'foe');
+          th.append(monIcon(f), $('span', 'name', (f.shadow ? 'Shadow ' : '') + f.name));
+          tr.append(th, ...mx.ratings.map((row) => { const td = $('td'); td.append(ratingChip(row[j][1])); return td; }));
+          return tr;
+        }));
+      } else table.replaceChildren();
       card.querySelector('.notes').textContent = ext?.notes ?? '';
     },
   },
